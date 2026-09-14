@@ -24,6 +24,8 @@ export async function POST(req: Request) {
   const { broker } = await createTurnBroker();
   try {
     const result = await broker.transcribe(buf, file.type || "audio/webm");
+    const preview = (result.transcript ?? "").trim().slice(0, 80);
+    if (preview) console.log("stt", preview);
     return NextResponse.json({ ...result, provider: broker.lastUsed });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Transcription failed";

@@ -1,27 +1,43 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createSituation } from "@/brain/ids";
 import { detectSpokenLanguage } from "@/brain/parse/language";
+import { parseWake } from "@/brain/parse/wake";
 import type { Situation, Speaker, Whisper } from "@/brain/types";
 import { postTurn, seeImage, transcribeAudio } from "@/lib/api";
+import { setAudioSession, VoiceOut } from "@/lib/audio";
+import { UtteranceEar } from "@/lib/ear";
 import { detectUiLang, speechLang, t, type UiLang } from "@/lib/i18n";
 import { ArcBody } from "@/components/ArcBody";
-import { ChunkRecorder, grabFrame } from "@/lib/media";
+import {
+  browserSpeechSupported,
+  ChunkRecorder,
+  grabFrame,
+  WakeListener,
+} from "@/lib/media";
 import {
   classifySpeaker,
   loadEnrolledPrint,
   saveEnrolledPrint,
-  type VoicePrint,
 } from "@/lib/voiceprint";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
+type Facing = "user" | "environment";
 
-function hudLabel(lang: UiLang, phase: Phase) {
-  if (phase === "listening") return t(lang, "hudListen");
-  if (phase === "thinking") return t(lang, "hudThink");
-  if (phase === "speaking") return t(lang, "hudSpeak");
-  return t(lang, "hudIdle");
+function looksLikeTalk(text: string) {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (/^(um+|uh+|mm+|ah+|oh+|hmm+)$/i.test(trimmed)) return false;
+  const junk =
+    trimmed.includes("可為英文") ||
+    /return only the transcript/i.test(trimmed) ||
+    /transcribe this audio/i.test(trimmed) ||
+    /haven.t provided any audio/i.test(trimmed) ||
+    /quick brown fox/i.test(trimmed);
+  if (junk) return false;
+  const letters = trimmed.replace(/[^A-Za-z\u4e00-\u9fff]/g, "");
+  return letters.length >= 2;
 }
 
 function timeZoneHint() {
@@ -46,56 +62,87 @@ function pickVoice(lang: UiLang): SpeechSynthesisVoice | undefined {
   );
 }
 
-function speakerLabel(lang: UiLang, speaker: Speaker) {
-  if (speaker === "user") return t(lang, "you");
-  if (speaker === "other") return t(lang, "them");
-  return t(lang, "unknown");
-}
-
 export function BrainApp() {
   const [lang, setLang] = useState<UiLang>("en");
-  const [ready, setReady] = useState(false);
-  const [micOn, setMicOn] = useState(false);
-  const [camOn, setCamOn] = useState(false);
+  const [camOpen, setCamOpen] = useState(false);
+  const [facing, setFacing] = useState<Facing>("environment");
   const [situation, setSituation] = useState<Situation>(() => createSituation());
   const [whisper, setWhisper] = useState<Whisper | null>(null);
-  const [draft, setDraft] = useState("");
+  const [heard, setHeard] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [voiceSaved, setVoiceSaved] = useState(false);
-  const [lastSpeaker, setLastSpeaker] = useState<Speaker | null>(null);
+  const [needsTap, setNeedsTap] = useState(false);
+  const [live, setLive] = useState(false);
+  const [typingOpen, setTypingOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [held, setHeld] = useState(false);
   const micStream = useRef<MediaStream | null>(null);
   const camStream = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const typeRef = useRef<HTMLInputElement | null>(null);
   const recorder = useRef<ChunkRecorder | null>(null);
   const holding = useRef(false);
-  const enrolling = useRef(false);
   const situationRef = useRef(situation);
   const langRef = useRef(lang);
-  const lastVoice = useRef<{
-    text: string;
-    print: VoicePrint | null;
-    frame?: Blob | null;
-    spoken: UiLang;
-  } | null>(null);
+  const facingRef = useRef<Facing>("environment");
+  const talkRef = useRef(0);
+  const talkRaf = useRef(0);
+  const talkUntil = useRef(0);
+  const talkTarget = useRef(0);
+  const wake = useRef(new WakeListener());
+  const ear = useRef(new UtteranceEar());
+  const voice = useRef(new VoiceOut());
+  const awaiting = useRef(false);
+  const awaitTimer = useRef(0);
+  const deafUntil = useRef(0);
+  const busyRef = useRef(false);
+  const camOpenRef = useRef(false);
+  const liveRef = useRef(false);
+  const useBrowserWake = useRef(false);
+  const hotUntil = useRef(0);
   situationRef.current = situation;
   langRef.current = lang;
-
-  function switchLang(next: UiLang) {
-    setLang(next);
-    setSituation((s) => ({
-      ...s,
-      locale: { ...s.locale, language: next === "zh" ? "zh" : "en" },
-    }));
-  }
+  facingRef.current = facing;
+  camOpenRef.current = camOpen;
+  liveRef.current = live;
 
   useEffect(() => {
     const next = detectUiLang();
+    langRef.current = next;
     setLang(next);
     setSituation(
-      createSituation({ locale: { language: next === "zh" ? "zh" : "en", region: "UNSET" } }),
+      createSituation({
+        locale: { language: next === "zh" ? "zh" : "en", region: "UNSET" },
+      }),
     );
-    setVoiceSaved(loadEnrolledPrint() !== null);
+    useBrowserWake.current = browserSpeechSupported();
+    const onPointer = () => voice.current.unlock();
+    window.addEventListener("pointerdown", onPointer);
+    const onVis = () => {
+      if (document.hidden || !liveRef.current) return;
+      void voice.current.resume();
+      if (!busyRef.current && !holding.current) startEars();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const vv = window.visualViewport;
+    const onVv = () => {
+      const kb = vv ? Math.max(0, window.innerHeight - vv.height) : 0;
+      document.documentElement.style.setProperty("--kb", `${kb}px`);
+    };
+    vv?.addEventListener("resize", onVv);
+    setNeedsTap(true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("visibilitychange", onVis);
+      vv?.removeEventListener("resize", onVv);
+      voice.current.stop();
+      stopTalkMotion();
+      clearAwait();
+      wake.current.stop();
+      ear.current.stop();
+      micStream.current?.getTracks().forEach((track) => track.stop());
+      camStream.current?.getTracks().forEach((track) => track.stop());
+    };
   }, []);
 
   useEffect(() => {
@@ -103,67 +150,312 @@ export function BrainApp() {
   }, [lang]);
 
   useEffect(() => {
-    if (!ready || !camOn || !videoRef.current || !camStream.current) return;
+    if (!camOpen || !videoRef.current || !camStream.current) return;
     videoRef.current.srcObject = camStream.current;
     void videoRef.current.play().catch(() => undefined);
-  }, [ready, camOn]);
+  }, [camOpen]);
 
   useEffect(() => {
-    return () => {
-      window.speechSynthesis?.cancel();
-      micStream.current?.getTracks().forEach((t) => t.stop());
-      camStream.current?.getTracks().forEach((t) => t.stop());
+    if (!typingOpen) return;
+    typeRef.current?.focus();
+  }, [typingOpen]);
+
+  async function boot() {
+    voice.current.unlock();
+    await voice.current.resume();
+    setAudioSession("play-and-record");
+    await requestAccess();
+    hotUntil.current = Date.now() + 20_000;
+    setLive(true);
+    setNeedsTap(false);
+    greet();
+  }
+
+  async function requestAccess() {
+    try {
+      micStream.current = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      setError(null);
+    } catch {
+      setError(t(langRef.current, "micNeeded"));
+    }
+  }
+
+  function startEars() {
+    if (!micStream.current || micStream.current.getAudioTracks().every((t) => t.readyState === "ended")) {
+      return;
+    }
+    void voice.current.resume();
+    const ctx = voice.current.context;
+    if (ctx) {
+      ear.current.start(
+        micStream.current,
+        (blob) => {
+          void onUtteranceBlob(blob);
+        },
+        ctx,
+        () => {
+          if (!busyRef.current && !holding.current) setPhase("listening");
+        },
+      );
+    }
+    if (useBrowserWake.current) {
+      wake.current.start(
+        speechLang(langRef.current),
+        (text) => {
+          void onHeardSpeech(text);
+        },
+        (partial) => {
+          if (parseWake(partial).woke) void onHeardSpeech(partial);
+        },
+      );
+    } else {
+      wake.current.stop();
+    }
+  }
+
+  function pauseEars() {
+    wake.current.pause();
+    ear.current.pause();
+  }
+
+  function releaseMic() {
+    pauseEars();
+    micStream.current?.getAudioTracks().forEach((track) => track.stop());
+    micStream.current = null;
+    setAudioSession("playback");
+  }
+
+  async function recaptureMic() {
+    if (holding.current) return;
+    setAudioSession("play-and-record");
+    if (!micStream.current || micStream.current.getAudioTracks().every((t) => t.readyState === "ended")) {
+      try {
+        micStream.current = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch {
+        return;
+      }
+    }
+    startEars();
+  }
+
+  async function startCamera(nextFacing: Facing) {
+    camStream.current?.getTracks().forEach((track) => track.stop());
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: nextFacing } },
+      audio: false,
+    });
+    camStream.current = stream;
+    setFacing(nextFacing);
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream;
+      await videoRef.current.play().catch(() => undefined);
+    }
+  }
+
+  async function toggleCamera() {
+    if (camOpen) {
+      setCamOpen(false);
+      return;
+    }
+    try {
+      if (!camStream.current || camStream.current.getVideoTracks().every((t) => t.readyState === "ended")) {
+        await startCamera(facingRef.current);
+      }
+      setCamOpen(true);
+      setError(null);
+    } catch {
+      setCamOpen(false);
+    }
+  }
+
+  async function switchCamera() {
+    const next: Facing = facingRef.current === "environment" ? "user" : "environment";
+    try {
+      await startCamera(next);
+      setCamOpen(true);
+    } catch {
+      setError(t(langRef.current, "lost"));
+    }
+  }
+
+  function stopTalkMotion() {
+    if (talkRaf.current) cancelAnimationFrame(talkRaf.current);
+    talkRaf.current = 0;
+    talkRef.current = 0;
+    talkTarget.current = 0;
+  }
+
+  function startTalkMotion() {
+    stopTalkMotion();
+    talkUntil.current = 0;
+    const tick = (now: number) => {
+      if (now >= talkUntil.current) {
+        const rest = Math.random() < 0.2;
+        talkTarget.current = rest ? 0.04 + Math.random() * 0.08 : 0.42 + Math.random() * 0.58;
+        talkUntil.current = now + (rest ? 90 + Math.random() * 140 : 85 + Math.random() * 160);
+      }
+      talkRef.current += (talkTarget.current - talkRef.current) * 0.38;
+      talkRaf.current = requestAnimationFrame(tick);
     };
-  }, []);
+    talkRaf.current = requestAnimationFrame(tick);
+  }
+
+  function bumpTalk(level?: number) {
+    const next = level == null ? 1 : Math.max(0.08, Math.min(1, level));
+    talkTarget.current = next;
+    talkRef.current = Math.max(talkRef.current, next * 0.85);
+  }
+
+  function clearAwait() {
+    awaiting.current = false;
+    if (awaitTimer.current) window.clearTimeout(awaitTimer.current);
+    awaitTimer.current = 0;
+  }
+
+  function armAwait() {
+    awaiting.current = true;
+    setPhase("listening");
+    if (awaitTimer.current) window.clearTimeout(awaitTimer.current);
+    awaitTimer.current = window.setTimeout(() => {
+      if (!awaiting.current || busyRef.current || holding.current) return;
+      awaiting.current = false;
+      greet();
+    }, 700);
+  }
+
+  function greet() {
+    const line = t(langRef.current, "greeting");
+    setHeard("Luma");
+    setWhisper({
+      id: "greet",
+      createdAt: new Date().toISOString(),
+      gloss: line,
+      check: "",
+      suggestedAsk: "",
+      confidence: "high",
+      claimIds: [],
+      mode: "ask",
+    });
+    void speakLine(line, langRef.current, () => {
+      awaiting.current = true;
+      setPhase("listening");
+      if (awaitTimer.current) window.clearTimeout(awaitTimer.current);
+      awaitTimer.current = window.setTimeout(() => {
+        awaiting.current = false;
+        if (!busyRef.current) setPhase("idle");
+      }, 8000);
+    });
+  }
+
+  async function onUtteranceBlob(blob: Blob) {
+    if (Date.now() < deafUntil.current) return;
+    if (holding.current || busyRef.current) return;
+    try {
+      const clip = await transcribeAudio(blob);
+      const text = clip.transcript.trim();
+      if (!text) return;
+      await onHeardSpeech(text);
+    } catch {
+      // room noise
+    }
+  }
+
+  async function onHeardSpeech(text: string) {
+    if (Date.now() < deafUntil.current) return;
+    if (holding.current || busyRef.current) return;
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const { woke, command } = parseWake(trimmed);
+    const hot = Date.now() < hotUntil.current;
+    if (awaiting.current) {
+      const follow = (woke ? command : trimmed).trim();
+      if (!follow) {
+        armAwait();
+        return;
+      }
+      clearAwait();
+      setHeard(follow);
+      await runHeard(follow);
+      return;
+    }
+    if (!woke && hot && looksLikeTalk(trimmed)) {
+      setHeard(trimmed);
+      await runHeard(trimmed);
+      return;
+    }
+    if (!woke) {
+      if (!busyRef.current && !holding.current) setPhase("idle");
+      return;
+    }
+    setHeard(trimmed);
+    if (command) {
+      await runHeard(command);
+      return;
+    }
+    armAwait();
+  }
+
+  async function runHeard(text: string) {
+    let frame: Blob | null = null;
+    if (camOpenRef.current && videoRef.current && videoRef.current.videoWidth > 0) {
+      frame = await grabFrame(videoRef.current).catch(() => null);
+    }
+    await sendText({
+      text,
+      frame,
+      speaker: "user",
+      spoken: detectSpokenLanguage(text, undefined, langRef.current),
+    });
+  }
+
+  async function speakLine(text: string, spoken: UiLang, after?: () => void) {
+    busyRef.current = true;
+    pauseEars();
+    releaseMic();
+    deafUntil.current = Date.now() + 60_000;
+    try {
+      await voice.current.speak({
+        text,
+        lang: spoken,
+        fallbackVoice: pickVoice,
+        onStart: () => {
+          setPhase("speaking");
+          startTalkMotion();
+        },
+        onLevel: (level) => bumpTalk(level),
+        onEnd: () => undefined,
+      });
+    } finally {
+      stopTalkMotion();
+      deafUntil.current = Date.now() + 500;
+      busyRef.current = false;
+      await recaptureMic();
+      if (after) after();
+      else setPhase("idle");
+    }
+  }
 
   function speak(next: Whisper, spoken: UiLang) {
-    if (typeof window === "undefined" || !window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
     const parts = [next.gloss, next.check, next.suggestedAsk].filter(Boolean);
-    const u = new SpeechSynthesisUtterance(parts.join(" "));
-    u.lang = speechLang(spoken);
-    const voice = pickVoice(spoken);
-    if (voice) u.voice = voice;
-    u.rate = spoken === "zh" ? 1.05 : 1.02;
-    u.onstart = () => setPhase("speaking");
-    u.onend = () => setPhase("idle");
-    u.onerror = () => setPhase("idle");
-    window.speechSynthesis.speak(u);
-  }
-
-  async function enableMic() {
-    try {
-      micStream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
-      setMicOn(true);
-      setError(null);
-    } catch {
-      setMicOn(false);
-    }
-  }
-
-  async function enableCam() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
-      camStream.current = stream;
-      setCamOn(true);
-      setError(null);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => undefined);
-      }
-    } catch {
-      setCamOn(false);
-    }
+    void speakLine(parts.join(" "), spoken);
   }
 
   async function sendText(args: {
     text: string;
     frame?: Blob | null;
     speaker?: Speaker;
-    source?: "typed" | "stt";
     spoken?: UiLang;
   }) {
     const trimmed = args.text.trim();
@@ -173,7 +465,8 @@ export function BrainApp() {
       args.spoken ?? detectSpokenLanguage(trimmed, undefined, langRef.current);
     setPhase("thinking");
     setError(null);
-    setLastSpeaker(speaker);
+    busyRef.current = true;
+    pauseEars();
     try {
       let result;
       if (args.frame) {
@@ -195,7 +488,7 @@ export function BrainApp() {
           result = await postTurn(situationRef.current, {
             type: "utterance",
             text: trimmed,
-            source: args.source ?? "typed",
+            source: "stt",
             speaker,
             hints: speechHints(spoken),
           });
@@ -204,307 +497,188 @@ export function BrainApp() {
         result = await postTurn(situationRef.current, {
           type: "utterance",
           text: trimmed,
-          source: args.source ?? "typed",
+          source: "stt",
           speaker,
           hints: speechHints(spoken),
         });
       }
       setSituation(result.situation);
       setWhisper(result.whisper);
-      const replyLang =
-        result.situation.locale.language === "zh" ? "zh" : "en";
-      speak(result.whisper, replyLang);
+      speak(result.whisper, result.situation.locale.language === "zh" ? "zh" : "en");
     } catch {
+      busyRef.current = false;
+      await recaptureMic();
       setError(t(langRef.current, "lost"));
       setPhase("idle");
     }
   }
 
   async function startHold() {
-    if (holding.current || enrolling.current || phase === "thinking") return;
+    if (holding.current || phase === "thinking" || needsTap) return;
     holding.current = true;
-    window.speechSynthesis?.cancel();
+    setHeld(true);
+    voice.current.unlock();
+    voice.current.stop();
+    stopTalkMotion();
+    clearAwait();
+    pauseEars();
+    setTypingOpen(false);
     setError(null);
     try {
+      if (!micStream.current) await requestAccess();
       recorder.current = new ChunkRecorder();
       await recorder.current.start(micStream.current ?? undefined);
-      if (!micStream.current) setMicOn(true);
       setPhase("listening");
     } catch {
       holding.current = false;
+      setHeld(false);
       setPhase("idle");
       setError(t(lang, "micNeeded"));
+      startEars();
     }
   }
 
   async function endHold() {
     if (!holding.current) return;
     holding.current = false;
+    setHeld(false);
     const rec = recorder.current;
     recorder.current = null;
     if (!rec) {
       setPhase("idle");
+      startEars();
       return;
     }
     setPhase("thinking");
     try {
       const { blob, print } = await rec.stop();
       let frame: Blob | null = null;
-      if (camOn && videoRef.current && videoRef.current.videoWidth > 0) {
+      if (camOpen && videoRef.current && videoRef.current.videoWidth > 0) {
         frame = await grabFrame(videoRef.current).catch(() => null);
       }
-      const heard = await transcribeAudio(blob);
-      const transcript = heard.transcript.trim();
+      const heardClip = await transcribeAudio(blob);
+      const transcript = heardClip.transcript.trim();
       if (!transcript) {
         setPhase("idle");
+        startEars();
         return;
       }
+      setHeard(transcript);
+      if (print && !loadEnrolledPrint()) saveEnrolledPrint(print);
       const enrolled = loadEnrolledPrint();
-      const speaker = enrolled
-        ? classifySpeaker(print, enrolled)
-        : "user";
+      const speaker = enrolled ? classifySpeaker(print, enrolled) : "user";
       const spoken = detectSpokenLanguage(
         transcript,
-        heard.language,
+        heardClip.language,
         langRef.current,
       );
-      lastVoice.current = { text: transcript, print, frame, spoken };
-      await sendText({
-        text: transcript,
-        frame,
-        speaker,
-        source: "stt",
-        spoken,
-      });
+      await sendText({ text: transcript, frame, speaker, spoken });
     } catch {
       setError(t(lang, "lost"));
       setPhase("idle");
+      busyRef.current = false;
+      startEars();
     }
   }
 
-  async function startEnroll() {
-    if (holding.current || enrolling.current || phase === "thinking") return;
-    enrolling.current = true;
-    window.speechSynthesis?.cancel();
-    setError(null);
-    try {
-      recorder.current = new ChunkRecorder();
-      await recorder.current.start(micStream.current ?? undefined);
-      if (!micStream.current) setMicOn(true);
-      setPhase("listening");
-    } catch {
-      enrolling.current = false;
-      setPhase("idle");
-      setError(t(lang, "micNeeded"));
-    }
-  }
-
-  async function endEnroll() {
-    if (!enrolling.current) return;
-    enrolling.current = false;
-    const rec = recorder.current;
-    recorder.current = null;
-    if (!rec) {
-      setPhase("idle");
-      return;
-    }
-    try {
-      const { print } = await rec.stop();
-      if (!print) {
-        setError(t(lang, "lost"));
-        setPhase("idle");
-        return;
-      }
-      saveEnrolledPrint(print);
-      setVoiceSaved(true);
-      setError(null);
-    } catch {
-      setError(t(lang, "lost"));
-    }
-    setPhase("idle");
-  }
-
-  async function correctSpeaker(who: "user" | "other") {
-    const last = lastVoice.current;
-    if (!last) return;
-    if (who === "user" && last.print) {
-      saveEnrolledPrint(last.print);
-      setVoiceSaved(true);
-    }
+  async function sendTyped(e?: FormEvent) {
+    e?.preventDefault();
+    const text = draft.trim();
+    if (!text || phase === "thinking") return;
+    voice.current.unlock();
+    setDraft("");
+    setTypingOpen(false);
+    setHeard(text);
+    clearAwait();
     await sendText({
-      text: last.text,
-      frame: last.frame,
-      speaker: who,
-      source: "stt",
-      spoken: last.spoken,
+      text,
+      spoken: detectSpokenLanguage(text, undefined, langRef.current),
     });
   }
 
-  async function onSubmit() {
-    const text = draft;
-    setDraft("");
-    lastVoice.current = null;
-    let frame: Blob | null = null;
-    if (camOn && videoRef.current && videoRef.current.videoWidth > 0) {
-      frame = await grabFrame(videoRef.current).catch(() => null);
-    }
-    await sendText({ text, frame, speaker: "user", source: "typed" });
-  }
-
-  const talkLabel = phase === "listening" ? t(lang, "release") : t(lang, "hold");
-
-  const line = whisper
-    ? [whisper.gloss, whisper.check].filter(Boolean).join(" ")
-    : t(lang, "hint");
-
-  if (!ready) {
-    return (
-      <main className="hud-shell mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6">
-        <div className="flex justify-end gap-3 font-[family-name:var(--font-mono)] text-sm tracking-widest text-[var(--muted)]">
-          <button type="button" onClick={() => switchLang("zh")} className={lang === "zh" ? "text-[var(--ink)]" : ""}>
-            繁
-          </button>
-          <button type="button" onClick={() => switchLang("en")} className={lang === "en" ? "text-[var(--ink)]" : ""}>
-            EN
-          </button>
-        </div>
-        <div className="flex justify-center">
-          <ArcBody phase={phase} label={hudLabel(lang, phase)} compact />
-        </div>
-        <p className="text-xl leading-8">{t(lang, "permLead")}</p>
-        <div className="grid gap-3">
-          <Row
-            label={t(lang, "mic")}
-            on={micOn}
-            lang={lang}
-            onAllow={() => void enableMic()}
-          />
-          <Row
-            label={t(lang, "cam")}
-            on={camOn}
-            lang={lang}
-            onAllow={() => void enableCam()}
-          />
-        </div>
-        {micOn ? (
-          <div className="grid gap-2">
-            <p className="text-sm text-[var(--muted)]">{t(lang, "enroll")}</p>
-            {voiceSaved ? (
-              <p className="text-sm text-[var(--orange)]">{t(lang, "enrolled")}</p>
-            ) : (
-              <button
-                type="button"
-                className="border border-[var(--line)] py-3 text-[var(--ink)]"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  void startEnroll();
-                }}
-                onPointerUp={() => void endEnroll()}
-                onPointerCancel={() => void endEnroll()}
-                onContextMenu={(e) => e.preventDefault()}
-              >
-                {phase === "listening" && enrolling.current
-                  ? t(lang, "release")
-                  : t(lang, "enrollHold")}
-              </button>
-            )}
-          </div>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => setReady(true)}
-          className="talk-pad"
-        >
-          {t(lang, "start")}
-        </button>
-      </main>
-    );
-  }
+  const talkLabel = held ? t(lang, "release") : t(lang, "hold");
+  const reply = whisper
+    ? [whisper.gloss, whisper.check, whisper.suggestedAsk].filter(Boolean).join(" ")
+    : "";
+  const hint =
+    phase === "listening"
+      ? t(lang, "listeningHint")
+      : phase === "idle" && live
+        ? t(lang, "sayLuma")
+        : "";
 
   return (
-    <main className="hud-shell relative mx-auto flex min-h-dvh max-w-lg flex-col px-5 pb-5 pt-4">
-      <header className="flex items-center justify-between font-[family-name:var(--font-mono)] text-sm tracking-widest text-[var(--muted)]">
-        <span>{t(lang, "title")}</span>
-        <div className="flex gap-3">
-          <button type="button" onClick={() => switchLang("zh")} className={lang === "zh" ? "text-[var(--ink)]" : ""}>
-            繁
-          </button>
-          <button type="button" onClick={() => switchLang("en")} className={lang === "en" ? "text-[var(--ink)]" : ""}>
-            EN
+    <main className="stage">
+      {needsTap ? (
+        <button type="button" className="start-veil" onClick={() => void boot()}>
+          <span className="start-title">{t(lang, "tapStart")}</span>
+          <span className="start-hint">{t(lang, "tapHint")}</span>
+        </button>
+      ) : null}
+
+      {camOpen ? (
+        <div className="cam-stage">
+          <video ref={videoRef} muted playsInline autoPlay />
+          <button type="button" className="cam-switch" onClick={() => void switchCamera()}>
+            {t(lang, "switchCam")}
           </button>
         </div>
-      </header>
+      ) : (
+        <video ref={videoRef} className="hidden" muted playsInline />
+      )}
 
-      <video
-        ref={videoRef}
-        className={`pip absolute right-5 top-14 ${camOn ? "" : "hidden"}`}
-        muted
-        playsInline
-        autoPlay
-      />
+      <ArcBody phase={phase} talkRef={talkRef} />
+      {hint ? <p className="cue">{hint}</p> : <p className="cue cue-empty" />}
 
-      <section className="flex flex-1 flex-col items-center justify-center gap-6">
-        <ArcBody phase={phase} label={hudLabel(lang, phase)} />
-        {lastSpeaker ? (
-          <p className="font-[family-name:var(--font-mono)] text-center text-xs tracking-widest text-[var(--orange)]">
-            {t(lang, "who")}: {speakerLabel(lang, lastSpeaker)}
-          </p>
-        ) : !voiceSaved ? (
-          <div className="grid max-w-sm justify-items-center gap-2">
-            <p className="text-center text-sm text-[var(--muted)]">
-              {t(lang, "voiceHint")}
-            </p>
-            <button
-              type="button"
-              className="text-sm text-[var(--ink)]"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.currentTarget.setPointerCapture(e.pointerId);
-                void startEnroll();
-              }}
-              onPointerUp={() => void endEnroll()}
-              onPointerCancel={() => void endEnroll()}
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              {phase === "listening" && enrolling.current
-                ? t(lang, "release")
-                : t(lang, "enrollHold")}
-            </button>
-          </div>
-        ) : (
-          <p className="font-[family-name:var(--font-mono)] text-center text-xs tracking-widest text-[var(--muted)]">
-            {t(lang, "enrolled")}
-          </p>
-        )}
-        {lastSpeaker && lastVoice.current ? (
-          <div className="flex gap-4 text-sm text-[var(--muted)]">
-            <button type="button" onClick={() => void correctSpeaker("user")}>
-              {t(lang, "wasMe")}
-            </button>
-            <button type="button" onClick={() => void correctSpeaker("other")}>
-              {t(lang, "wasThem")}
-            </button>
-          </div>
-        ) : null}
-        <div className="hud-panel">
-          <p className="text-center text-[17px] leading-7 text-[var(--ink)]">{line}</p>
-          {whisper?.suggestedAsk ? (
-            <p className="mt-2 text-center text-sm text-[var(--muted)]">
-              {t(lang, "say")}: {whisper.suggestedAsk}
-            </p>
-          ) : null}
-        </div>
-        {error ? (
-          <p className="text-center text-sm text-[#d07060]">{error}</p>
-        ) : null}
-      </section>
+      <p className="heard">{heard ? `${t(lang, "heard")}: ${heard}` : ""}</p>
+      <p className="reply">{reply}</p>
+      {error ? <p className="fault">{error}</p> : null}
 
-      <div className="mt-auto grid gap-3 px-1">
+      {typingOpen ? (
+        <form className="composer" onSubmit={(e) => void sendTyped(e)}>
+          <input
+            ref={typeRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={t(lang, "typePlaceholder")}
+            enterKeyHint="send"
+            autoComplete="off"
+            autoCorrect="on"
+          />
+          <button type="submit" disabled={!draft.trim()}>
+            {t(lang, "send")}
+          </button>
+        </form>
+      ) : null}
+
+      <div className="dock">
+        <button
+          type="button"
+          className={`cam-btn${camOpen ? " cam-btn-on" : ""}`}
+          aria-label={camOpen ? t(lang, "camOff") : t(lang, "cam")}
+          onClick={() => void toggleCamera()}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="currentColor">
+            <path d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`cam-btn${typingOpen ? " cam-btn-on" : ""}`}
+          aria-label={t(lang, "type")}
+          onClick={() => {
+            voice.current.unlock();
+            setTypingOpen((open) => !open);
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="currentColor">
+            <path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2 3v2h2V8H5zm4 0v2h2V8H9zm4 0v2h2V8h-2zm4 0v2h2V8h-2zM5 12v2h2v-2H5zm3 0v2h8v-2H8zm11 0v2h2v-2h-2zM5 16v2h14v-2H5z" />
+          </svg>
+        </button>
         <button
           type="button"
           aria-label={t(lang, "hold")}
-          className={`talk-pad${phase === "listening" && !enrolling.current ? " talk-pad-hot" : ""}`}
+          className={`talk-pad${held ? " talk-pad-hot" : ""}`}
           onPointerDown={(e) => {
             e.preventDefault();
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -514,50 +688,9 @@ export function BrainApp() {
           onPointerCancel={() => void endHold()}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden fill="currentColor">
-            <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" />
-          </svg>
           {talkLabel}
         </button>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void onSubmit();
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={t(lang, "type")}
-            className="w-full border-0 border-b border-[var(--line)] bg-transparent py-3 text-base outline-none placeholder:text-[var(--muted)]"
-          />
-        </form>
       </div>
     </main>
-  );
-}
-
-function Row({
-  label,
-  on,
-  lang,
-  onAllow,
-}: {
-  label: string;
-  on: boolean;
-  lang: UiLang;
-  onAllow: () => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--line)] py-3">
-      <span>{label}</span>
-      {on ? (
-        <span className="text-[var(--orange)]">{t(lang, "on")}</span>
-      ) : (
-        <button type="button" onClick={onAllow} className="text-[var(--ink)]">
-          {t(lang, "allow")}
-        </button>
-      )}
-    </div>
   );
 }

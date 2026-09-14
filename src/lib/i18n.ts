@@ -8,60 +8,34 @@ export function detectUiLang(): UiLang {
 }
 
 const COPY = {
-  title: { en: "ur_AI_Brain", zh: "ur_AI_Brain" },
-  permLead: {
-    en: "Before we start, you can turn on the microphone and camera. Both are optional.",
-    zh: "開始前可開啟麥克風與相機，都可以選擇不開。",
-  },
-  mic: { en: "Microphone", zh: "麥克風" },
-  cam: { en: "Camera", zh: "相機" },
-  allow: { en: "Allow", zh: "允許" },
-  skip: { en: "Not now", zh: "先不用" },
-  on: { en: "On", zh: "已開" },
-  start: { en: "Start", zh: "開始" },
   hold: { en: "Hold to talk", zh: "按住說話" },
   release: { en: "Release to send", zh: "放開送出" },
-  hudIdle: { en: "STANDBY", zh: "待機" },
-  hudListen: { en: "LISTENING", zh: "聆聽" },
-  hudThink: { en: "COMPUTING", zh: "運算" },
-  hudSpeak: { en: "SPEAKING", zh: "發話" },
-  type: { en: "Type here", zh: "在這裡打字" },
-  listening: { en: "Listening…", zh: "正在聽…" },
-  thinking: { en: "Thinking…", zh: "思考中…" },
-  speaking: { en: "Speaking…", zh: "正在說…" },
-  here: {
-    en: "I'm here.",
-    zh: "我在。",
-  },
-  hint: {
-    en: "Hold the talk control to speak. Release to send. Or type below.",
-    zh: "按住說話鍵說話，放開就送出。也可以在下方打字。",
-  },
+  cam: { en: "Camera", zh: "相機" },
+  camOff: { en: "Close camera", zh: "關閉相機" },
+  switchCam: { en: "Switch camera", zh: "切換鏡頭" },
+  heard: { en: "You said", zh: "你說" },
   micNeeded: {
-    en: "Microphone is off. Allow it, or type.",
-    zh: "麥克風未開啟。請允許，或改用打字。",
+    en: "Allow the microphone to talk.",
+    zh: "請允許麥克風才能說話。",
+  },
+  greeting: {
+    en: "Hi, what can I do for you.",
+    zh: "嗨，我能幫你什麼？",
   },
   lost: {
-    en: "I lost that. Try again.",
-    zh: "沒收到，請再試一次。",
+    en: "That didn't go through. Try again.",
+    zh: "沒送出，請再試一次。",
   },
-  say: { en: "You could say", zh: "你可以說" },
-  you: { en: "You", zh: "你" },
-  them: { en: "The other person", zh: "對方" },
-  enroll: {
-    en: "Hold and say anything so I know your voice. Optional.",
-    zh: "按住並說一句話，讓我記住你的聲音（可不做）。",
+  tapStart: { en: "Tap to start", zh: "點一下開始" },
+  tapHint: {
+    en: "Luma will say hi. Then talk — or say Luma anytime.",
+    zh: "Luma 會先打招呼，之後直接說，或再叫一聲 Luma。",
   },
-  enrolled: { en: "Voice saved as you", zh: "已記住你的聲音" },
-  enrollHold: { en: "Hold to save my voice", zh: "按住登記我的聲音" },
-  who: { en: "Heard from", zh: "這句是" },
-  unknown: { en: "Not sure who", zh: "無法判斷是誰" },
-  wasMe: { en: "This was me", zh: "這是我" },
-  wasThem: { en: "This was them", zh: "這是對方" },
-  voiceHint: {
-    en: "Save your voice so I can tell you from the other person.",
-    zh: "先登記你的聲音，之後才能分辨是你還是對方在說話。",
-  },
+  sayLuma: { en: "Say Luma", zh: "叫一聲 Luma" },
+  listeningHint: { en: "I'm listening", zh: "我在聽" },
+  type: { en: "Type", zh: "打字" },
+  send: { en: "Send", zh: "送出" },
+  typePlaceholder: { en: "Type to Luma", zh: "打字給 Luma" },
 } as const;
 
 export function t(lang: UiLang, key: keyof typeof COPY): string {

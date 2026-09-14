@@ -68,7 +68,12 @@ type SpeechRec = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult:
+    | ((ev: {
+        resultIndex: number;
+        results: ArrayLike<{ isFinal?: boolean } & ArrayLike<{ transcript: string }>>;
+      }) => void)
+    | null;
   onerror: ((ev: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -103,6 +108,98 @@ export function transcribeWithBrowser(lang = "en-US"): Promise<string> {
     rec.onend = () => undefined;
     rec.start();
   });
+}
+
+export class WakeListener {
+  private rec: SpeechRec | null = null;
+  private wanted = false;
+  private paused = false;
+  private lang = "en-US";
+  private onUtterance: ((text: string) => void) | null = null;
+  private onPartial: ((text: string) => void) | null = null;
+
+  start(
+    lang: string,
+    onUtterance: (text: string) => void,
+    onPartial?: (text: string) => void,
+  ) {
+    this.lang = lang;
+    this.onUtterance = onUtterance;
+    this.onPartial = onPartial ?? null;
+    this.wanted = true;
+    this.paused = false;
+    this.arm();
+  }
+
+  pause() {
+    this.paused = true;
+    this.halt();
+  }
+
+  resume() {
+    if (!this.wanted) return;
+    this.paused = false;
+    this.arm();
+  }
+
+  stop() {
+    this.wanted = false;
+    this.paused = false;
+    this.onUtterance = null;
+    this.onPartial = null;
+    this.halt();
+  }
+
+  private halt() {
+    const rec = this.rec;
+    this.rec = null;
+    if (!rec) return;
+    rec.onresult = null;
+    rec.onerror = null;
+    rec.onend = null;
+    try {
+      rec.stop();
+    } catch {
+      // already stopped
+    }
+  }
+
+  private arm() {
+    if (!this.wanted || this.paused || this.rec) return;
+    const Ctor = SpeechCtor();
+    if (!Ctor) return;
+    const rec = new Ctor();
+    rec.lang = this.lang;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (ev) => {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const row = ev.results[i];
+        const text = (row[0]?.transcript ?? "").trim();
+        if (!text) continue;
+        if (!row.isFinal) {
+          this.onPartial?.(text);
+          continue;
+        }
+        this.onUtterance?.(text);
+      }
+    };
+    rec.onerror = (ev) => {
+      if (ev.error === "not-allowed") this.wanted = false;
+    };
+    rec.onend = () => {
+      this.rec = null;
+      if (this.wanted && !this.paused) {
+        window.setTimeout(() => this.arm(), 180);
+      }
+    };
+    this.rec = rec;
+    try {
+      rec.start();
+    } catch {
+      this.rec = null;
+    }
+  }
 }
 
 export class ChunkRecorder {

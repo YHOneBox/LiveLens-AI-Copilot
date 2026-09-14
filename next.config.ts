@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: [],
+  devIndicators: false,
   allowedDevOrigins: [
     "yhspcmsi.tail78f179.ts.net",
     "*.tail78f179.ts.net",

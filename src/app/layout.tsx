@@ -1,5 +1,5 @@
 import { IBM_Plex_Sans, IBM_Plex_Mono, Fraunces } from "next/font/google";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 const sans = IBM_Plex_Sans({
@@ -21,9 +21,15 @@ const serif = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "ur_AI_Brain — always with you",
-  description:
-    "A private second voice for daily life. Talk or type. Translates, checks what it can, helps you answer.",
+  title: "Luma",
+  description: "Luma — a private second voice. Say Luma to talk.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#02060d",
 };
 
 export default function RootLayout({

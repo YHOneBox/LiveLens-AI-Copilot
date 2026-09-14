@@ -4,7 +4,7 @@
 
 **North star:** A private second voice during conversations you do not fully understand. It translates jargon, checks claims against domain knowledge, and answers whispered questions in near real time.
 
-This file is the **plan of record** plus the **as-built** architecture. Implementation details and APIs live in [`README.md`](./README.md). Do not weaken the locked trust language in §8.
+This file is the **plan of record** plus the **as-built** architecture. Implementation details and APIs live in [`README.md`](./README.md). How this product should grow toward movie Jarvis (and what never to copy) lives in [`JARVIS_UPGRADE_PLAN.md`](./JARVIS_UPGRADE_PLAN.md). Do not weaken the locked trust language in §8.
 
 ---
 

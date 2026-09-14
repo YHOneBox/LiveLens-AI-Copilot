@@ -19,7 +19,14 @@ export async function transcribeAudio(blob: Blob): Promise<{
   language?: string;
 }> {
   const form = new FormData();
-  form.append("file", blob, "audio.webm");
+  const ext = blob.type.includes("mp4")
+    ? "mp4"
+    : blob.type.includes("mpeg")
+      ? "mp3"
+      : blob.type.includes("wav")
+        ? "wav"
+        : "webm";
+  form.append("file", blob, `clip.${ext}`);
   const res = await fetch("/api/transcribe", { method: "POST", body: form });
   const json = await res.json();
   if (!res.ok) {

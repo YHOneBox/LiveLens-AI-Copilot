@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #07090d;
-  --ink: #e8f4ff;
-  --muted: #7e93a8;
-  --orange: #ff6a1a;
-  --orange-2: #ffb347;
-  --cyan: #7dd3fc;
-  --line: #1c2a38;
+  --bg: #02060d;
+  --ink: #e8f7ff;
+  --muted: #7aa3bb;
+  --orange: #3ecbff;
+  --orange-2: #7ee9ff;
+  --cyan: #7ee9ff;
+  --line: #163044;
 }
 
 * {
@@ -19,8 +19,8 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(1200px 700px at 50% -10%, rgba(255, 90, 16, 0.16), transparent 55%),
-    radial-gradient(900px 500px at 50% 110%, rgba(14, 116, 180, 0.18), transparent 50%),
+    radial-gradient(900px 520px at 50% 18%, rgba(30, 140, 255, 0.18), transparent 58%),
+    radial-gradient(800px 480px at 50% 100%, rgba(0, 80, 140, 0.22), transparent 55%),
     var(--bg);
   color: var(--ink);
   font-family: var(--font-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei",
@@ -33,73 +33,148 @@ body::before {
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(125, 211, 252, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125, 211, 252, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 78%);
+    linear-gradient(rgba(80, 200, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 200, 255, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 78%);
 }
 
-button,
-input,
-textarea {
+nextjs-portal,
+[data-next-badge-root] {
+  display: none !important;
+}
+
+button {
   font: inherit;
 }
 
 ::selection {
-  background: var(--orange);
-  color: #1a120c;
+  background: var(--cyan);
+  color: #021018;
 }
 
-.hud-shell {
+.stage {
   position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 20px calc(24px + var(--kb, 0px) + env(safe-area-inset-bottom));
 }
 
-.hud-shell::before,
-.hud-shell::after {
-  content: "";
+.hidden {
+  display: none !important;
+}
+
+.start-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 24px;
+  color: var(--ink);
+  background: rgba(2, 6, 13, 0.55);
+  cursor: pointer;
+}
+
+.start-title {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 18px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(126, 233, 255, 0.8);
+}
+
+.start-hint {
+  max-width: 16rem;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cue {
+  min-height: 1.2em;
+  margin: 4px 0 0;
+  color: var(--cyan);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.cue-empty {
+  visibility: hidden;
+}
+
+.cam-stage {
+  position: relative;
+  width: min(92vw, 420px);
+  aspect-ratio: 16 / 10;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: #01060c;
+  box-shadow:
+    0 0 0 1px rgba(126, 233, 255, 0.35),
+    0 0 28px rgba(30, 167, 255, 0.18);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
+.cam-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cam-switch {
   position: absolute;
-  width: 18px;
-  height: 18px;
-  border: 1px solid rgba(125, 211, 252, 0.45);
-  pointer-events: none;
-}
-
-.hud-shell::before {
-  top: 10px;
-  left: 10px;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.hud-shell::after {
   right: 10px;
   bottom: 10px;
-  border-left: 0;
-  border-top: 0;
+  border: 0;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: rgba(2, 12, 22, 0.72);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
 .arc-body {
   position: relative;
-  width: min(64vw, 300px);
-  height: min(64vw, 300px);
+  width: min(70vw, 300px);
+  height: min(70vw, 300px);
   display: grid;
   place-items: center;
   pointer-events: none;
   user-select: none;
-  margin-bottom: 10px;
-}
-
-.arc-compact {
-  width: min(42vw, 168px);
-  height: min(42vw, 168px);
+  margin: 0;
+  transform-origin: 50% 55%;
+  will-change: transform;
 }
 
 .arc-halo {
   position: absolute;
-  inset: 6%;
+  inset: 8%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 106, 26, 0.38), transparent 68%);
-  filter: blur(18px);
+  background: radial-gradient(circle, rgba(80, 210, 255, 0.42), transparent 68%);
+  filter: blur(16px);
+  transform: scale(calc(1 + var(--talk, 0) * 0.32));
+  opacity: calc(0.55 + var(--talk, 0) * 0.45);
+}
+
+.arc-core-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(calc(0.92 + var(--talk, 0) * 0.38));
 }
 
 .arc-svg {
@@ -111,120 +186,109 @@ textarea {
 }
 
 .arc-tick {
-  stroke: rgba(253, 186, 116, 0.55);
-  stroke-width: 1.1;
+  stroke: rgba(126, 233, 255, 0.45);
+  stroke-width: 1;
 }
 
-.arc-orbit {
+.arc-gyro-spin {
+  transform-origin: 110px 110px;
+  animation: orbit-spin 14s linear infinite;
+}
+
+.arc-gyro-spin-b {
+  animation-duration: 22s;
+  animation-direction: reverse;
+}
+
+.arc-gyro {
   fill: none;
-  stroke-width: 1.15;
+  stroke: rgba(126, 233, 255, 0.75);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 10;
 }
 
-.arc-orbit-a {
-  stroke-dasharray: 7 11;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: orbit-spin 18s linear infinite;
+.arc-globe {
+  transform-origin: 110px 110px;
+  animation: orbit-spin 48s linear infinite;
 }
 
-.arc-orbit-b {
-  stroke: rgba(125, 211, 252, 0.55);
-  stroke-dasharray: 2 8;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: orbit-spin 11s linear infinite reverse;
-}
-
-.arc-orbit-c {
-  stroke: rgba(255, 179, 71, 0.7);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: orbit-spin 28s linear infinite;
+.arc-wire {
+  fill: none;
+  stroke: rgba(126, 233, 255, 0.28);
+  stroke-width: 0.7;
 }
 
 .arc-scan-g {
-  transform-origin: 100px 100px;
-  animation: orbit-spin 7s linear infinite;
+  transform-origin: 110px 110px;
+  animation: orbit-spin 6s linear infinite;
 }
 
 .arc-scan {
-  fill: rgba(125, 211, 252, 0.1);
+  fill: rgba(126, 233, 255, 0.12);
 }
 
-.arc-bracket {
-  stroke: rgba(125, 211, 252, 0.85);
-  stroke-width: 1.6;
+.arc-rim,
+.arc-rim-inner,
+.arc-core-ring {
+  fill: none;
 }
 
-.arc-diamond {
-  fill: var(--cyan);
-  transform-origin: 100px 54px;
-  animation: diamond-blink 2.4s ease-in-out infinite;
+.arc-rim {
+  stroke: rgba(180, 240, 255, 0.55);
+  stroke-width: 1.2;
+}
+
+.arc-rim-inner {
+  stroke: rgba(80, 190, 255, 0.4);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 6;
+  transform-origin: 110px 110px;
+  animation: orbit-spin 10s linear infinite reverse;
 }
 
 .arc-core-ring {
-  fill: none;
-  stroke: rgba(255, 246, 232, 0.55);
   stroke-width: 1.4;
 }
 
 .arc-iris {
-  fill: #fff8ee;
-  filter: drop-shadow(0 0 6px #ffb347);
+  fill: #f4feff;
+  filter: drop-shadow(0 0 8px #7ee9ff);
 }
 
 .arc-readout {
   position: absolute;
-  bottom: -2px;
+  bottom: -4px;
   z-index: 2;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.28em;
+  font-size: 12px;
+  letter-spacing: 0.42em;
   color: var(--cyan);
-  text-shadow: 0 0 10px rgba(125, 211, 252, 0.7);
+  text-shadow: 0 0 12px rgba(126, 233, 255, 0.85);
 }
 
 .arc-listening .arc-halo {
   animation: halo-breathe 1.1s ease-in-out infinite;
 }
 
-.arc-listening .arc-orbit-b,
-.arc-speaking .arc-orbit-a {
-  animation-duration: 3.2s;
+.arc-listening .arc-gyro-spin,
+.arc-speaking .arc-gyro-spin-b {
+  animation-duration: 3s;
 }
 
 .arc-thinking .arc-halo {
-  opacity: 0.55;
+  opacity: 0.5;
   animation: halo-think 1.5s ease-in-out infinite;
-}
-
-.arc-thinking .arc-orbit-c {
-  animation-duration: 4s;
-}
-
-.arc-speaking .arc-halo {
-  animation: halo-speak 0.42s ease-in-out infinite;
 }
 
 .arc-speaking .arc-iris {
   transform-box: fill-box;
   transform-origin: center;
-  animation: iris-speak 0.42s ease-in-out infinite;
+  transform: scale(calc(0.9 + var(--talk, 0) * 0.55));
 }
 
 @keyframes orbit-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes diamond-blink {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
   }
 }
 
@@ -244,82 +308,134 @@ textarea {
   0%,
   100% {
     transform: scale(0.92);
-    opacity: 0.4;
+    opacity: 0.35;
   }
   50% {
-    transform: scale(1.04);
+    transform: scale(1.05);
     opacity: 0.85;
   }
 }
 
-@keyframes halo-speak {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.16);
-  }
+.heard,
+.reply,
+.fault {
+  width: min(92vw, 420px);
+  text-align: center;
 }
 
-@keyframes iris-speak {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.28);
-    opacity: 0.85;
-  }
+.heard {
+  min-height: 1.5em;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.talk-pad {
-  width: 100%;
-  min-height: 56px;
-  border: 0;
-  padding: 0 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+.reply {
+  margin: 0;
+  min-height: 3.2em;
+  font-size: 17px;
+  line-height: 1.65;
   color: var(--ink);
+}
+
+.fault {
+  margin: 8px 0 0;
+  color: #d07060;
+  font-size: 13px;
+}
+
+.composer {
+  width: min(92vw, 420px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.composer input {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 14px;
+  border: 0;
+  color: var(--ink);
+  background: rgba(8, 24, 38, 0.92);
+  box-shadow: 0 0 0 1px rgba(126, 233, 255, 0.35) inset;
+  font-size: 16px;
+  outline: none;
+}
+
+.composer button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  color: #021018;
+  background: linear-gradient(180deg, #7ee9ff, #1ea7ff);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 13px;
-  font-family: var(--font-mono), ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.composer button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dock {
+  width: min(92vw, 420px);
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 56px 56px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.cam-btn,
+.talk-pad {
+  border: 0;
   cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  background:
-    linear-gradient(180deg, rgba(255, 106, 26, 0.22), rgba(8, 14, 22, 0.92));
+  font-family: var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.cam-btn {
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 24, 38, 0.9);
+  box-shadow: 0 0 0 1px rgba(126, 233, 255, 0.35) inset;
+}
+
+.cam-btn-on {
+  color: #021018;
+  background: linear-gradient(180deg, #7ee9ff, #1ea7ff);
+}
+
+.talk-pad {
+  min-height: 56px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  background: linear-gradient(180deg, rgba(80, 200, 255, 0.22), rgba(4, 14, 24, 0.92));
   clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
   box-shadow:
-    0 0 0 1px rgba(255, 106, 26, 0.45) inset,
-    0 0 22px rgba(255, 106, 26, 0.18);
+    0 0 0 1px rgba(126, 233, 255, 0.45) inset,
+    0 0 22px rgba(30, 167, 255, 0.18);
 }
 
 .talk-pad:active,
 .talk-pad-hot {
-  color: #1a120c;
-  background: linear-gradient(180deg, #ffb347, #ff6a1a);
-  box-shadow: 0 0 28px rgba(255, 106, 26, 0.55);
-}
-
-.hud-panel {
-  max-width: 22rem;
-  padding: 12px 14px;
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  background: rgba(6, 12, 20, 0.55);
-  box-shadow: 0 0 0 1px rgba(255, 106, 26, 0.08) inset;
-}
-
-.pip {
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: 2px;
-  background: #0b121a;
-  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.35);
+  color: #021018;
+  background: linear-gradient(180deg, #c9f7ff, #3ecbff);
+  box-shadow: 0 0 28px rgba(80, 210, 255, 0.55);
 }

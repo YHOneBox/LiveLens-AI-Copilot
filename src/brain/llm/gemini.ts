@@ -46,7 +46,16 @@ export function geminiProvider(opts: { model?: string } = {}): LlmProvider {
         ],
         { model: model(), signal },
       );
-      return { transcript: text.trim() };
+      const raw = (text ?? "").trim();
+      if (
+        !raw ||
+        /可為英文或繁體中文|Return only the transcript|Transcribe this audio|haven't provided any audio/i.test(
+          raw,
+        )
+      ) {
+        return { transcript: "" };
+      }
+      return { transcript: raw };
     },
     async interpretImage(image, mimeType, signal) {
       const b64 = image.toString("base64");

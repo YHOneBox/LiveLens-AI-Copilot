@@ -13,7 +13,8 @@ It is a **situation copilot**, not a chatbot and not a lie detector. It never sc
 | Languages | English and Traditional Chinese (`zh-Hant`). Replies never use Simplified Chinese. |
 | First deep pack | Auto repair (22 playbook entries, US / TW / UK / AU price bands) |
 
-Companion product plan: [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md).
+Companion product plan: [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md).  
+Jarvis gap analysis and upgrade waves: [`JARVIS_UPGRADE_PLAN.md`](./JARVIS_UPGRADE_PLAN.md).
 
 ---
 
