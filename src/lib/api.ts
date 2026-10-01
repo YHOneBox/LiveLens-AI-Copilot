@@ -14,7 +14,7 @@ export async function postTurn(
   return json;
 }
 
-export async function transcribeAudio(blob: Blob): Promise<{
+export async function transcribeAudio(blob: Blob, hint?: "wake"): Promise<{
   transcript: string;
   language?: string;
 }> {
@@ -27,6 +27,7 @@ export async function transcribeAudio(blob: Blob): Promise<{
         ? "wav"
         : "webm";
   form.append("file", blob, `clip.${ext}`);
+  if (hint) form.append("hint", hint);
   const res = await fetch("/api/transcribe", { method: "POST", body: form });
   const json = await res.json();
   if (!res.ok) {

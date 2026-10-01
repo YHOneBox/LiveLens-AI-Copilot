@@ -22,8 +22,9 @@ export async function POST(req: Request) {
   }
   const buf = Buffer.from(await file.arrayBuffer());
   const { broker } = await createTurnBroker();
+  const prefer = form.get("hint") === "wake" ? "openai" : "gemini";
   try {
-    const result = await broker.transcribe(buf, file.type || "audio/webm");
+    const result = await broker.hear(buf, file.type || "audio/webm", prefer);
     const preview = (result.transcript ?? "").trim().slice(0, 80);
     if (preview) console.log("stt", preview);
     return NextResponse.json({ ...result, provider: broker.lastUsed });

@@ -29,6 +29,7 @@ describe("parseWake", () => {
 
   it("hears the Chinese name", () => {
     expect(parseWake("露瑪")).toEqual({ woke: true, command: "" });
+    expect(parseWake("露玛")).toEqual({ woke: true, command: "" });
     expect(parseWake("嗨 露瑪 今晚吃什麼")).toEqual({
       woke: true,
       command: "今晚吃什麼",

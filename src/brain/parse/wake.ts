@@ -21,6 +21,11 @@ const NAMES = [
   "魯馬",
   "路嗎",
   "露嗎",
+  "露玛",
+  "路玛",
+  "卢玛",
+  "鲁玛",
+  "鲁马",
 ];
 
 const FILLER = new Set([
@@ -45,7 +50,7 @@ const FILLER = new Set([
 ]);
 
 const PHONE = /^l[ouewiy]{1,3}[mn]ah?$/i;
-const CJK_NAME = /^[露路盧魯][瑪馬嗎]$/;
+const CJK_NAME = /^[露路盧魯卢][瑪馬嗎玛]$/;
 
 function strip(text: string): string {
   return text

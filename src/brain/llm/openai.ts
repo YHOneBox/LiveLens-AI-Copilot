@@ -48,7 +48,7 @@ export function openaiProvider(
       form.append("model", sttModel());
       form.append(
         "prompt",
-        "Speech may be English, Traditional Chinese, or mixed in one sentence. 可為英文、繁體中文，或中英夾雜。",
+        "The speaker may say the name Luma, then a request. English, Traditional Chinese, or mixed. Luma。",
       );
       const tryFormat = async (responseFormat: "verbose_json" | "json") => {
         const body = new FormData();

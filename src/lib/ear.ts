@@ -3,7 +3,7 @@ import { pickMimeType } from "./media";
 
 const SPEECH_ON = 0.01;
 const SPEECH_OFF = 0.005;
-const SILENCE_MS = 280;
+const SILENCE_MS = 720;
 const MAX_MS = 4500;
 
 export class UtteranceEar {

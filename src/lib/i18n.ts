@@ -28,8 +28,8 @@ const COPY = {
   },
   tapStart: { en: "Tap to start", zh: "點一下開始" },
   tapHint: {
-    en: "Luma will say hi. Then talk — or say Luma anytime.",
-    zh: "Luma 會先打招呼，之後直接說，或再叫一聲 Luma。",
+    en: "Then say Luma, and your request.",
+    zh: "然後說 Luma，接著講你要做的事。",
   },
   sayLuma: { en: "Say Luma", zh: "叫一聲 Luma" },
   listeningHint: { en: "I'm listening", zh: "我在聽" },

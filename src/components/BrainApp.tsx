@@ -6,7 +6,7 @@ import { detectSpokenLanguage } from "@/brain/parse/language";
 import { parseWake } from "@/brain/parse/wake";
 import type { Situation, Speaker, Whisper } from "@/brain/types";
 import { postTurn, seeImage, transcribeAudio } from "@/lib/api";
-import { setAudioSession, VoiceOut } from "@/lib/audio";
+import { isIOS, setAudioSession, VoiceOut } from "@/lib/audio";
 import { UtteranceEar } from "@/lib/ear";
 import { detectUiLang, speechLang, t, type UiLang } from "@/lib/i18n";
 import { ArcBody } from "@/components/ArcBody";
@@ -100,6 +100,7 @@ export function BrainApp() {
   const liveRef = useRef(false);
   const useBrowserWake = useRef(false);
   const hotUntil = useRef(0);
+  const hearing = useRef(false);
   situationRef.current = situation;
   langRef.current = lang;
   facingRef.current = facing;
@@ -115,7 +116,7 @@ export function BrainApp() {
         locale: { language: next === "zh" ? "zh" : "en", region: "UNSET" },
       }),
     );
-    useBrowserWake.current = browserSpeechSupported();
+    useBrowserWake.current = browserSpeechSupported() && !isIOS();
     const onPointer = () => voice.current.unlock();
     window.addEventListener("pointerdown", onPointer);
     const onVis = () => {
@@ -162,13 +163,25 @@ export function BrainApp() {
 
   async function boot() {
     voice.current.unlock();
+    if (useBrowserWake.current) {
+      wake.current.start(
+        speechLang(langRef.current),
+        (text) => {
+          void onHeardSpeech(text);
+        },
+        () => {
+          if (!busyRef.current && !holding.current) setPhase("listening");
+        },
+      );
+    }
     await voice.current.resume();
     setAudioSession("play-and-record");
     await requestAccess();
-    hotUntil.current = Date.now() + 20_000;
+    hotUntil.current = Date.now() + 25_000;
     setLive(true);
     setNeedsTap(false);
-    greet();
+    setPhase("idle");
+    if (!useBrowserWake.current) startEars();
   }
 
   async function requestAccess() {
@@ -187,6 +200,11 @@ export function BrainApp() {
   }
 
   function startEars() {
+    if (useBrowserWake.current) {
+      ear.current.stop();
+      wake.current.resume();
+      return;
+    }
     if (!micStream.current || micStream.current.getAudioTracks().every((t) => t.readyState === "ended")) {
       return;
     }
@@ -204,19 +222,7 @@ export function BrainApp() {
         },
       );
     }
-    if (useBrowserWake.current) {
-      wake.current.start(
-        speechLang(langRef.current),
-        (text) => {
-          void onHeardSpeech(text);
-        },
-        (partial) => {
-          if (parseWake(partial).woke) void onHeardSpeech(partial);
-        },
-      );
-    } else {
-      wake.current.stop();
-    }
+    wake.current.stop();
   }
 
   function pauseEars() {
@@ -360,15 +366,18 @@ export function BrainApp() {
   }
 
   async function onUtteranceBlob(blob: Blob) {
-    if (Date.now() < deafUntil.current) return;
+    if (hearing.current || Date.now() < deafUntil.current) return;
     if (holding.current || busyRef.current) return;
+    hearing.current = true;
     try {
-      const clip = await transcribeAudio(blob);
+      const clip = await transcribeAudio(blob, "wake");
       const text = clip.transcript.trim();
       if (!text) return;
       await onHeardSpeech(text);
     } catch {
       // room noise
+    } finally {
+      hearing.current = false;
     }
   }
 
@@ -377,6 +386,7 @@ export function BrainApp() {
     if (holding.current || busyRef.current) return;
     const trimmed = text.trim();
     if (!trimmed) return;
+    setHeard(trimmed);
     const { woke, command } = parseWake(trimmed);
     const hot = Date.now() < hotUntil.current;
     if (awaiting.current) {
@@ -386,12 +396,10 @@ export function BrainApp() {
         return;
       }
       clearAwait();
-      setHeard(follow);
       await runHeard(follow);
       return;
     }
     if (!woke && hot && looksLikeTalk(trimmed)) {
-      setHeard(trimmed);
       await runHeard(trimmed);
       return;
     }
@@ -399,7 +407,6 @@ export function BrainApp() {
       if (!busyRef.current && !holding.current) setPhase("idle");
       return;
     }
-    setHeard(trimmed);
     if (command) {
       await runHeard(command);
       return;

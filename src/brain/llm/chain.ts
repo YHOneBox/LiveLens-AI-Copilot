@@ -61,10 +61,15 @@ export function chatChain(): LlmStep[] {
   return steps;
 }
 
-export function transcribeChain(): LlmStep[] {
+export function transcribeChain(prefer: "gemini" | "openai" = "gemini"): LlmStep[] {
   const steps: LlmStep[] = [];
-  pushGemini(steps);
-  pushOpenAITranscribe(steps);
+  if (prefer === "openai") {
+    pushOpenAITranscribe(steps);
+    pushGemini(steps);
+  } else {
+    pushGemini(steps);
+    pushOpenAITranscribe(steps);
+  }
   return steps;
 }
 
@@ -124,10 +129,18 @@ export class ModelBroker implements LlmProvider {
   lastUsed = "playbook";
 
   async transcribe(audio: Buffer, mimeType: string): Promise<PerceiveAudioResult> {
+    return this.hear(audio, mimeType, "gemini");
+  }
+
+  async hear(
+    audio: Buffer,
+    mimeType: string,
+    prefer: "gemini" | "openai",
+  ): Promise<PerceiveAudioResult> {
     const result = await tryChain(
-      transcribeChain(),
+      transcribeChain(prefer),
       (step, signal) => providerFor(step).transcribe(audio, mimeType, signal),
-      sttTimeoutMs(),
+      prefer === "openai" ? Math.min(sttTimeoutMs(), 8000) : sttTimeoutMs(),
       (value) => Boolean(value.transcript?.trim()),
     );
     this.lastUsed = result.used;
