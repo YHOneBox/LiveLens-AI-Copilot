@@ -4,7 +4,7 @@
 
 **North star:** A private second voice during conversations you do not fully understand. It translates jargon, checks claims against domain knowledge, and answers whispered questions in near real time.
 
-This file is the **plan of record** plus the **as-built** architecture. Implementation details and APIs live in [`README.md`](./README.md). How this product should grow toward movie Jarvis (and what never to copy) lives in [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md). Do not weaken the locked trust language in §8.
+This file is the **plan of record** plus the **as-built** architecture. Implementation details and APIs live in [`README.md`](./README.md). How this product should grow, and what never to copy, lives in [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md). Do not weaken the locked trust language in §8.
 
 ---
 
@@ -31,7 +31,7 @@ It sits in your ear (and on-screen) and does three jobs:
 
 The feeling: you are still in the conversation, but you are no longer alone in it.
 
-The **body** of the AI in the playground is the orange HUD core (arc-reactor / Jarvis rings). It is not a button. Hold-to-talk is a separate control.
+The **body** of the AI in the playground is the HUD core (arc-reactor rings). It is not a button. Hold-to-talk is a separate control.
 
 ## 3. What this is not
 
@@ -55,7 +55,7 @@ Voice output is sanitized (`src/brain/voice/sanitize.ts`) so model slips cannot 
 
 **Primary user:** a young or non-expert person facing a professional conversation (first car, first repair bill, first negotiation, first landlord talk).
 
-**Product shape:** daily-life Jarvis — any scene, any hour.
+**Product shape:** daily-life Lyra — any scene, any hour.
 
 **First deep pack:** car care / auto shop. Twenty-two playbook rows with US / Taiwan / UK / Australia bands. This is the only pack that can say “typical price” with medium+ confidence.
 
@@ -68,7 +68,7 @@ Later verticals reuse the same engine and Situation object:
 
 Do not start a second deep pack until auto-shop eval stays green.
 
-Domain cues already route everyday scenes (`school`, `work`, `health`, `home`, `shopping`, `negotiation`, `social`, `general`) so Jarvis can answer dinner / class / landlord questions without pretending they are a brake job.
+Domain cues already route everyday scenes (`school`, `work`, `health`, `home`, `shopping`, `negotiation`, `social`, `general`) so Lyra can answer dinner / class / landlord questions without pretending they are a brake job.
 
 ## 5. Modes
 
@@ -129,7 +129,7 @@ Latency budget for a live whisper (p50 targets):
 | Photo / invoice check | 2–5 s |
 | Video | audio + ~1 fps keyframes |
 
-**As-built timeout (playground):** each **model** in the chain is capped (`LLM_TIMEOUT_MS` 8s chat, 12s vision, 20s STT). On timeout the next model starts. The playbook path does not wait on Jarvis. This is not yet the 2s earpiece budget; it is how the pipeline stays solid when a vendor hangs.
+**As-built timeout (playground):** each **model** in the chain is capped (`LLM_TIMEOUT_MS` 8s chat, 12s vision, 20s STT). On timeout the next model starts. The playbook path does not wait on Lyra. This is not yet the 2s earpiece budget; it is how the pipeline stays solid when a vendor hangs.
 
 If a check will take longer than ~3 s in live Listen, speak the gloss first and follow with the check. Never wait for a perfect answer before saying something useful.
 
@@ -193,7 +193,7 @@ Ship with a curated playbook, not a naked LLM:
 - “Show me” requests (pad thickness, leak, code reader)
 - Script library: polite questions that do not escalate conflict
 
-The model reasons **over the playbook**. The playbook is the source of “typical.” LLM-only price guesses are **low confidence**. A playbook hit **blocks** Jarvis from replacing the whisper.
+The model reasons **over the playbook**. The playbook is the source of “typical.” LLM-only price guesses are **low confidence**. A playbook hit **blocks** Lyra from replacing the whisper.
 
 Entries (22): `brake_pads_and_rotors`, `brake_pads`, `brake_rotors`, `brake_flush`, `cabin_filter`, `engine_air_filter`, `fuel_induction`, `transmission_flush`, `coolant_flush`, `spark_plugs`, `battery`, `alternator`, `timing_belt`, `oil_change`, `alignment`, `tires`, `control_arm`, `cv_axle`, `o2_sensor_cel`, `ac_recharge`, `strut_shock`, `serpentine_belt`.
 
@@ -329,12 +329,12 @@ Treat these as accepted unless you explicitly change them:
 7. **Languages:** English and Traditional Chinese in the same schemas. STT auto-detects. Never Simplified in replies.
 8. **Models:** API models + curated playbook. No custom training in v1. Gemini is first; OpenAI is the fallback after every Gemini model fails. Timed fallback is required so a hung model cannot freeze the visit.
 9. **Storage:** situation lives on the client between turns; raw audio off by default; voice print is local-only.
-10. **Playbook priority:** auto-shop hits are scored by the checker, not by Jarvis.
+10. **Playbook priority:** auto-shop hits are scored by the checker, not by Lyra.
 
 ## 17. Open only if you want to override
 
 - Default city for the first price band when `region` is `UNSET`.
-- Voice personality (calm coach vs clipped analyst). Default: calm, short, non-confrontational Jarvis.
+- Voice personality (calm coach vs clipped analyst). Default: calm, short, non-confrontational Lyra.
 - Speaker-ID vendor (keep local FFT vs paid diarization in Phase 3).
 - Extra fallback model IDs in `.env` (see README §10).
 

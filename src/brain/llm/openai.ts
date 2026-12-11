@@ -1,6 +1,6 @@
 import type { LlmProvider } from "./provider";
 import type { PerceiveImageResult, Situation } from "../types";
-import { JARVIS_SYSTEM, parseJarvisDraft, situationBrief } from "./jarvis-prompt";
+import { LYRA_SYSTEM, parseLyraDraft, situationBrief } from "./lyra-prompt";
 import type { Mode } from "../types";
 
 const BASE = () => (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
@@ -132,7 +132,7 @@ export function openaiProvider(
       ).json()) as { choices: Array<{ message: { content: string } }> };
       return json.choices[0]?.message?.content?.trim() || null;
     },
-    async jarvisReply(
+    async lyraReply(
       { situation, text, mode }: { situation: Situation; text: string; mode: Mode },
       signal,
     ) {
@@ -145,14 +145,14 @@ export function openaiProvider(
             temperature: 0.3,
             response_format: { type: "json_object" },
             messages: [
-              { role: "system", content: JARVIS_SYSTEM },
+              { role: "system", content: LYRA_SYSTEM },
               { role: "user", content: situationBrief(situation, mode, text) },
             ],
           }),
           signal,
         })
       ).json()) as { choices: Array<{ message: { content: string } }> };
-      return parseJarvisDraft(json.choices[0]?.message?.content ?? "");
+      return parseLyraDraft(json.choices[0]?.message?.content ?? "");
     },
   };
 }

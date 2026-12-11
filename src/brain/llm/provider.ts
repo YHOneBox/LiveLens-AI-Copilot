@@ -1,5 +1,5 @@
 import type { PerceiveAudioResult, PerceiveImageResult, Mode, Situation } from "../types";
-import type { JarvisDraft } from "./jarvis-prompt";
+import type { LyraDraft } from "./lyra-prompt";
 
 export interface LlmProvider {
   name: string;
@@ -18,14 +18,14 @@ export interface LlmProvider {
     situation: Situation,
     signal?: AbortSignal,
   ): Promise<string | null>;
-  jarvisReply(
+  lyraReply(
     input: {
       situation: Situation;
       text: string;
       mode: Mode;
     },
     signal?: AbortSignal,
-  ): Promise<JarvisDraft | null>;
+  ): Promise<LyraDraft | null>;
 }
 
 export function hasLlm(): boolean {

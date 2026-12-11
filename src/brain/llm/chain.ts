@@ -1,4 +1,4 @@
-import type { JarvisDraft } from "./jarvis-prompt";
+import type { LyraDraft } from "./lyra-prompt";
 import { geminiProvider } from "./gemini";
 import { openaiProvider } from "./openai";
 import type { LlmProvider } from "./provider";
@@ -173,15 +173,15 @@ export class ModelBroker implements LlmProvider {
     }
   }
 
-  async jarvisReply(input: {
+  async lyraReply(input: {
     situation: Situation;
     text: string;
     mode: Mode;
-  }): Promise<JarvisDraft | null> {
+  }): Promise<LyraDraft | null> {
     try {
       const result = await tryChain(
         chatChain(),
-        (step, signal) => providerFor(step).jarvisReply(input, signal),
+        (step, signal) => providerFor(step).lyraReply(input, signal),
         chatTimeoutMs(),
         (value) => Boolean(value?.gloss?.trim()),
       );

@@ -25,8 +25,8 @@ export async function POST(req: Request) {
         broker && body.event.type !== "brief" && body.event.type !== "debrief"
           ? async ({ situation, text }) => broker.canonicalShopLine(text, situation)
           : undefined,
-      jarvis: broker
-        ? ({ situation, text, mode }) => broker.jarvisReply({ situation, text, mode })
+      lyra: broker
+        ? ({ situation, text, mode }) => broker.lyraReply({ situation, text, mode })
         : undefined,
     });
 

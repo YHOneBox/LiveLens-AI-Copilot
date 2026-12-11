@@ -148,7 +148,7 @@ describe("tactics", () => {
   });
 });
 
-describe("jarvis utterance routing", () => {
+describe("lyra utterance routing", () => {
   it("infers a shop pitch without the user picking Listen", async () => {
     const result = await runTurn(createSituation(), {
       type: "utterance",
@@ -274,7 +274,7 @@ describe("jarvis utterance routing", () => {
       createSituation(),
       { type: "utterance", text: "What should I eat for dinner?" },
       {
-        jarvis: async () => {
+        lyra: async () => {
           throw new Error("timed out after 8000ms");
         },
       },

@@ -1,6 +1,6 @@
 import type { LlmProvider } from "./provider";
 import type { PerceiveImageResult, Situation } from "../types";
-import { JARVIS_SYSTEM, parseJarvisDraft, situationBrief } from "./jarvis-prompt";
+import { LYRA_SYSTEM, parseLyraDraft, situationBrief } from "./lyra-prompt";
 import type { Mode } from "../types";
 
 const MODEL = () => process.env.GEMINI_MODEL || "gemini-2.0-flash";
@@ -82,15 +82,15 @@ export function geminiProvider(opts: { model?: string } = {}): LlmProvider {
       );
       return out.trim() || null;
     },
-    async jarvisReply(
+    async lyraReply(
       { situation, text, mode }: { situation: Situation; text: string; mode: Mode },
       signal,
     ) {
       const out = await geminiGenerate(
-        [{ text: `${JARVIS_SYSTEM}\n\n${situationBrief(situation, mode, text)}` }],
+        [{ text: `${LYRA_SYSTEM}\n\n${situationBrief(situation, mode, text)}` }],
         { model: model(), signal, temperature: 0.3 },
       );
-      return parseJarvisDraft(out.replace(/^```json\s*|\s*```$/g, ""));
+      return parseLyraDraft(out.replace(/^```json\s*|\s*```$/g, ""));
     },
   };
 }

@@ -1,19 +1,19 @@
-# LiveLens-AI-Copilot × Jarvis — Upgrade Plan
+# LiveLens-AI-Copilot — Upgrade Plan
 
-**Status:** plan of record for how this product grows toward a *daily-life* Jarvis.  
+**Status:** plan of record for how this product grows into a daily-life companion.  
 **Does not replace:** [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md) (trust language, playbook, claim states) or [`README.md`](./README.md) (as-built APIs).
 
-Movie Jarvis is a mansion OS, a lab partner, and a flight computer. We are a **private second voice in the user’s pocket**. The upgrade path copies Jarvis’s *jobs* (always with you, sees what you see, checks before you agree, speaks one useful line) — not the MCU power fantasy (suits, satellites, weapons, god-mode AGI).
+The movie version is a mansion OS, a lab partner, and a flight computer. We are a **private second voice in the user’s pocket**. The upgrade path copies those *jobs* (always with you, sees what you see, checks before you agree, speaks one useful line) — not the power fantasy (suits, satellites, weapons, god-mode AGI).
 
 ---
 
-## 1. What movie Jarvis actually is
+## 1. What the movie version actually is
 
-In *Iron Man* / *Avengers*, J.A.R.V.I.S. is not a chatbot you open. It is an **environment**:
+In *Iron Man* / *Avengers*, the lab assistant is not a chatbot you open. It is an **environment**:
 
 | Job | What Tony gets |
 | --- | --- |
-| Presence | Always on. “Jarvis?” is enough. No hold-to-talk. |
+| Presence | Always on. “Lyra?” is enough. No hold-to-talk. |
 | Body | A holographic *being* — wireframe globe / face in the lab, HUD in the helmet, not a website with menus. |
 | Sight | Every camera Tony has: workshop, suit, satellite, medical scan. Overlays *on* the world. |
 | Hearing | Room audio + comms. Knows who is speaking. |
@@ -43,17 +43,17 @@ Shipped playground (Next.js HUD, 2026-09):
 | Speaker | Crude FFT voice print in `localStorage`. Not diarization. |
 | Client | Browser tab. No earpiece, no background mic, no home control. |
 
-This is **Ask + See**. Movie Jarvis is **Live Listen + overlay + memory + agency**.
+This is **Ask + See**. The movie version is **Live Listen + overlay + memory + agency**.
 
 ---
 
-## 3. Gap map — Jarvis vs LiveLens-AI-Copilot
+## 3. Gap map — movie bar vs LiveLens-AI-Copilot
 
-Legend: **Have** (good enough to ship) · **Thin** (exists, not Jarvis-grade) · **Missing**.
+Legend: **Have** (good enough to ship) · **Thin** (exists, short of that bar) · **Missing**.
 
-| Jarvis capability | Movie bar | Us now | Gap |
+| Capability | Movie bar | Us now | Gap |
 | --- | --- | --- | --- |
-| Wake / always listen | “Jarvis?” from across the lab | Hold a button | **Missing** — largest UX gap |
+| Wake / always listen | “Lyra?” from across the room | Hold a button | **Missing** — largest UX gap |
 | Latency | Gloss in the helmet as Tony speaks | 2–20s per model + STT | **Thin** — chain helps hangs, not “in the ear now” |
 | Body | 3D hologram, helmet HUD, presence | 2D SVG globe | **Thin** — look is closer; not volumetric |
 | Overlay on reality | Schematics on the object | Separate camera panel | **Missing** |
@@ -70,14 +70,14 @@ Legend: **Have** (good enough to ship) · **Thin** (exists, not Jarvis-grade) ·
 | Failover | “Rebooting” / Friday | Gemini → OpenAI → playbook | **Have** |
 | Trust / ethics | Loyal, not a polygraph | Locked claim language | **Have** — do not “upgrade” into lie detection |
 
-**Copy these from Jarvis:** presence, brevity, overlay, memory of *this visit and this user*, private output, speak-when-useful.  
+**Copy these jobs:** presence, brevity, overlay, memory of *this visit and this user*, private output, speak-when-useful.  
 **Do not copy:** weapons, satellite takeover, medical diagnosis, Ultron-class autonomy, truth meters.
 
 ---
 
 ## 4. Target product (the upgrade north star)
 
-**Name in the user’s head:** “my Jarvis.”  
+**Name in the user’s head:** “Lyra.”  
 **What it is:** a pocket copilot that watches *with* them, not a Stark mansion.
 
 When the upgrade is done, a session feels like this:
@@ -89,7 +89,7 @@ When the upgrade is done, a session feels like this:
 5. It remembers this visit and, later, this user — not the whole internet.
 6. It never calls anyone a liar. It still says typical / unusual / unverifiable / pressure.
 
-Same three jobs as today: **translate, check, coach.** Jarvis-grade *delivery*, not a new product category.
+Same three jobs as today: **translate, check, coach.** Companion-grade *delivery*, not a new product category.
 
 ---
 
@@ -101,20 +101,20 @@ Do not skip waves. Each wave has an exit you can feel in one sitting.
 
 Do not regress:
 
-- Playbook still beats Jarvis-the-LLM on auto-shop claims.
+- Playbook still beats the model on auto-shop claims.
 - Gemini-first chain, timeouts, playbook last resort.
 - Claim language locked. Sanitizer on.
 - Body is the AI; talk and camera are the only controls.
 - No language switcher. Speech decides EN vs 繁體.
 
-### Wave 1 — Presence (Jarvis in the room)
+### Wave 1 — Presence (Lyra in the room)
 
-**Jarvis gap:** hold-to-talk is the opposite of “always with you.”
+**Gap:** hold-to-talk is the opposite of “always with you.”
 
 | Work | Outcome |
 | --- | --- |
 | Streaming STT (chunked, not one blob) | Words appear as they are said |
-| Voice-activity + wake (“Jarvis” / “腦” / tap) | Hands-free; Hold remains for *private ask* |
+| Voice-activity + wake (“Lyra” / “腦” / tap) | Hands-free; Hold remains for *private ask* |
 | Split whisper: gloss first, check second | First audio < ~2s p50 |
 | Earpiece / media session routing | Private, not speakerphone |
 | Consent + one-tap pause | Legal and social safety |
@@ -125,7 +125,7 @@ Do not regress:
 
 ### Wave 2 — Body and HUD (looks like the lab)
 
-**Jarvis gap:** the globe is a poster of a hologram, not a hologram.
+**Gap:** the globe is a poster of a hologram, not a hologram.
 
 | Work | Outcome |
 | --- | --- |
@@ -135,11 +135,11 @@ Do not regress:
 | Distinct TTS voice (one EN, one 繁體) | Sounds like the same being every time |
 | Motion tied to phase (listen = scan, think = dim, speak = pulse) | Body *is* the status |
 
-**Exit:** a still photo of the screen reads as “that’s a Jarvis,” and a stranger needs no tutorial.
+**Exit:** a still photo of the screen reads as “that’s Lyra,” and a stranger needs no tutorial.
 
 ### Wave 3 — Sight and speakers (workshop cameras, cheap)
 
-**Jarvis gap:** one JPEG per hold; FFT “who spoke.”
+**Gap:** one JPEG per hold; FFT “who spoke.”
 
 | Work | Outcome |
 | --- | --- |
@@ -150,9 +150,9 @@ Do not regress:
 
 **Exit:** pointing the camera at a printed quote while someone talks yields a claim + a price check without a second gesture.
 
-### Wave 4 — Memory (Jarvis knows Tony)
+### Wave 4 — Memory (Lyra knows you)
 
-**Jarvis gap:** refresh loses the visit; no user over time.
+**Gap:** refresh loses the visit; no user over time.
 
 | Work | Outcome |
 | --- | --- |
@@ -165,9 +165,9 @@ Do not regress:
 
 Raw audio stays off by default. Memory is summaries and claims, not a wiretap archive.
 
-### Wave 5 — Initiative (Jarvis speaks first)
+### Wave 5 — Initiative (Lyra speaks first)
 
-**Jarvis gap:** we only answer.
+**Gap:** we only answer.
 
 | Work | Outcome |
 | --- | --- |
@@ -179,7 +179,7 @@ Raw audio stays off by default. Memory is summaries and claims, not a wiretap ar
 
 ### Wave 6 — Hands (optional, narrow)
 
-Movie Jarvis runs the house. We should not.
+The movie version runs the house. We should not.
 
 Allowed later, if the user opts in, **one** external hand at a time:
 
@@ -211,7 +211,7 @@ Keep the current contract:
 - Camera open / switch
 - Hold-to-talk (and later: hold = private ask only)
 
-Upgrade the body toward Jarvis lab, in this order:
+Upgrade the body toward that lab look, in this order:
 
 1. Stronger hologram material (scan flicker, chromatic edge, particle dust)
 2. WebGL volume + gyroscope rings with real 3D
@@ -246,7 +246,7 @@ Rules that stay true:
 
 Do not measure “more like a superhero.”
 
-| Metric | Wave 1 bar | Jarvis-class bar |
+| Metric | Wave 1 bar | Full bar |
 | --- | --- | --- |
 | Time to first gloss after a claim | p50 < 2.5s | p50 < 1.0s |
 | User gestures per useful whisper | 1 (hold) → 0 for Listen | 0 |
@@ -272,11 +272,11 @@ Wave 6  (hands)     one opt-in action
 Wave 7  (depth)     second playbook
 ```
 
-If a choice appears between “prettier body” and “I don’t have to hold the button,” **choose presence**. Jarvis is a companion first and a hologram second.
+If a choice appears between “prettier body” and “I don’t have to hold the button,” **choose presence**. Lyra is a companion first and a hologram second.
 
 ---
 
-## 10. Locked no’s (even when chasing Jarvis)
+## 10. Locked no’s (even while chasing that bar)
 
 1. No truth / lie / scam meter. Ever.
 2. No training on raw visits by default.

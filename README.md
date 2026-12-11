@@ -16,7 +16,7 @@ It is a **situation copilot**, not a chatbot and not a lie detector. It never sc
 | First deep pack | Auto repair (22 playbook entries, US / TW / UK / AU price bands) |
 
 Companion product plan: [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md).  
-Lyra gap analysis and upgrade waves: [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md).
+Upgrade plan and gaps: [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md).
 
 ---
 

@@ -3,9 +3,9 @@ import { applyTacticsToClaims, checkClaims } from "./check";
 import { applyContext, classifyUtterance } from "./intent";
 import { remember } from "./remember";
 import { understandText } from "./understand";
-import { composeWhisper, whisperFromJarvis } from "./whisper";
+import { composeWhisper, whisperFromLyra } from "./whisper";
 import { isAutoScene } from "../domains/detect";
-import type { JarvisDraft } from "../llm/jarvis-prompt";
+import type { LyraDraft } from "../llm/lyra-prompt";
 import type {
   CaptureEvent,
   Mode,
@@ -19,11 +19,11 @@ export interface RunTurnOptions {
     situation: Situation;
     text: string;
   }) => Promise<string | null> | string | null;
-  jarvis?: (input: {
+  lyra?: (input: {
     situation: Situation;
     text: string;
     mode: Mode;
-  }) => Promise<JarvisDraft | null>;
+  }) => Promise<LyraDraft | null>;
 }
 
 export async function runTurn(
@@ -237,15 +237,15 @@ async function runFromText(args: {
     args.mode === "ask" &&
     isAutoScene(args.situation) &&
     args.situation.claims.some((c) => c.playbookId);
-  if (args.options.jarvis && !playbookHit && !autoFollowUp) {
+  if (args.options.lyra && !playbookHit && !autoFollowUp) {
     try {
-      const draft = await args.options.jarvis({
+      const draft = await args.options.lyra({
         situation: args.situation,
         text,
         mode: args.mode,
       });
       if (draft?.gloss) {
-        whisper = whisperFromJarvis(args.mode, draft, scored.map((c) => c.id));
+        whisper = whisperFromLyra(args.mode, draft, scored.map((c) => c.id));
       }
     } catch {
       // Keep the local whisper if the model is down.

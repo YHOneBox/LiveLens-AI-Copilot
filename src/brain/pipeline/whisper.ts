@@ -3,7 +3,7 @@ import { playbookSummaryForBrief } from "../playbook";
 import { isAutoScene } from "../domains/detect";
 import { newId, nowIso } from "../ids";
 import { assertSafeVoice } from "../voice/sanitize";
-import type { JarvisDraft } from "../llm/jarvis-prompt";
+import type { LyraDraft } from "../llm/lyra-prompt";
 import type { Claim, Mode, Situation, Tactic, Whisper } from "../types";
 
 const STATE_RANK: Record<Claim["state"], number> = {
@@ -245,9 +245,9 @@ function makeWhisper(input: {
   };
 }
 
-export function whisperFromJarvis(
+export function whisperFromLyra(
   mode: Mode,
-  draft: JarvisDraft,
+  draft: LyraDraft,
   claimIds: string[] = [],
 ): Whisper {
   return makeWhisper({
