@@ -34,7 +34,7 @@ export function openaiProvider(
     async transcribe(audio, mimeType, signal) {
       const form = new FormData();
       const ext = mimeType.includes("mp4")
-        ? "mp4"
+        ? "m4a"
         : mimeType.includes("wav")
           ? "wav"
           : mimeType.includes("mpeg")
@@ -48,7 +48,7 @@ export function openaiProvider(
       form.append("model", sttModel());
       form.append(
         "prompt",
-        "The speaker may say the name Luma, then a request. English, Traditional Chinese, or mixed. Luma。",
+        "Luma",
       );
       const tryFormat = async (responseFormat: "verbose_json" | "json") => {
         const body = new FormData();

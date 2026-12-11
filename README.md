@@ -1,4 +1,4 @@
-# ur_AI_Brain — Technical Handbook
+# LiveLens-AI-Copilot — Technical Handbook
 
 Private second voice for live situations you do not fully understand. It **translates** jargon, **checks** claims against a playbook, and **coaches** one line you can say out loud.
 
@@ -6,7 +6,7 @@ It is a **situation copilot**, not a chatbot and not a lie detector. It never sc
 
 | | |
 | --- | --- |
-| Package | `ur-ai-brain` `0.1.0` |
+| Package | `livelens-ai-copilot` `0.1.0` |
 | Runtime | Next.js 15 (App Router, Turbopack), React 19, Node API routes |
 | Brain | Deterministic pipeline in `src/brain/` plus optional LLM chain |
 | UI | Iron Man–style HUD: orange arc-reactor body + separate hold-to-talk control |
@@ -182,7 +182,7 @@ Two-language support means **recognition and reply**, not only UI chrome.
 
 ## 9. Speaker ID
 
-Whisper has no diarization. The client keeps a **spectrum fingerprint** in `localStorage` (`ur_ai_brain_voice_print`).
+Whisper has no diarization. The client keeps a **spectrum fingerprint** in `localStorage` (`livelens_ai_copilot_voice_print`).
 
 1. Optional enroll: hold **Hold to save my voice**.
 2. Each later hold averages FFT bins and cosine-compares to the enrolled print.
@@ -236,7 +236,7 @@ All routes: `runtime = "nodejs"`, `maxDuration = 60`.
 ```json
 {
   "ok": true,
-  "brain": "ur_AI_Brain",
+  "brain": "LiveLens-AI-Copilot",
   "playbookEntries": 22,
   "llm": "chain",
   "chain": {

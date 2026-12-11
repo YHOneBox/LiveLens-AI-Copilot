@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...result, provider: broker.lastUsed });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Transcription failed";
+    console.error("stt fail", message.slice(0, 180));
     return NextResponse.json({ error: message, transcript: "" }, { status: 504 });
   }
 }

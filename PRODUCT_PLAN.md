@@ -1,4 +1,4 @@
-# ur_AI_Brain — Product and Architecture Record
+# LiveLens-AI-Copilot — Product and Architecture Record
 
 **Status:** Phase 1–2 **shipped** as a Next.js HUD playground. The portable brain (`src/brain`) runs text, hold-to-talk, photo frames, bilingual STT, speaker tagging, and a timed LLM fallback chain. Live streaming Listen, Expo earpiece, and a second vertical playbook are still later phases.
 
@@ -21,7 +21,7 @@ The failure is not “we need a chatbot.” The failure is **asymmetric informat
 
 ## 2. Product definition
 
-**ur_AI_Brain is a situation copilot**, not a general assistant and not a lie detector.
+**LiveLens-AI-Copilot is a situation copilot**, not a general assistant and not a lie detector.
 
 It sits in your ear (and on-screen) and does three jobs:
 

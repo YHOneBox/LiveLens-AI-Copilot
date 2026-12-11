@@ -8,7 +8,7 @@ export async function GET() {
     : { chat: [], transcribe: [], vision: [], timeoutMs: { chat: 0, stt: 0, vision: 0 } };
   return NextResponse.json({
     ok: true,
-    brain: "ur_AI_Brain",
+    brain: "LiveLens-AI-Copilot",
     playbookEntries: PLAYBOOK_SIZE,
     llm: hasLlm() ? getProviderName() : "none",
     chain,

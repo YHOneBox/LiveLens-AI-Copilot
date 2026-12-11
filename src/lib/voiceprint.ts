@@ -1,6 +1,6 @@
 export type VoicePrint = number[];
 
-const STORAGE_KEY = "ur_ai_brain_voice_print";
+const STORAGE_KEY = "livelens_ai_copilot_voice_print";
 
 export function averagePrints(samples: number[][]): VoicePrint | null {
   if (samples.length === 0) return null;

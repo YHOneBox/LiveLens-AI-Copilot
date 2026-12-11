@@ -36,6 +36,12 @@ describe("parseWake", () => {
     });
   });
 
+  it("hears the iPhone mishearings of the name", () => {
+    expect(parseWake("多麼")).toEqual({ woke: true, command: "" });
+    expect(parseWake("那都嘛")).toEqual({ woke: true, command: "" });
+    expect(parseWake("Hello")).toEqual({ woke: false, command: "Hello" });
+  });
+
   it("hears common STT misses", () => {
     expect(parseWake("Luna")).toEqual({ woke: true, command: "" });
     expect(parseWake("Hey luna, what's for dinner")).toEqual({

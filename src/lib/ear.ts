@@ -1,9 +1,9 @@
 import { rmsFloat } from "./audio";
 import { pickMimeType } from "./media";
 
-const SPEECH_ON = 0.01;
-const SPEECH_OFF = 0.005;
-const SILENCE_MS = 720;
+const SPEECH_ON = 0.022;
+const SILENCE_MS = 700;
+const MIN_SPEECH_MS = 320;
 const MAX_MS = 4500;
 
 export class UtteranceEar {
@@ -18,6 +18,8 @@ export class UtteranceEar {
   private paused = false;
   private capturing = false;
   private silenceMs = 0;
+  private speechMs = 0;
+  private coolUntil = 0;
   private startedAt = 0;
   private lastTick = 0;
   private raf = 0;
@@ -43,7 +45,13 @@ export class UtteranceEar {
 
   pause() {
     this.paused = true;
-    this.drop(false);
+    void this.drop(false);
+  }
+
+  /** Stop any clip and wait until the recorder has released the mic. */
+  release(): Promise<void> {
+    this.paused = true;
+    return this.drop(false);
   }
 
   resume() {
@@ -102,6 +110,7 @@ export class UtteranceEar {
 
   private tick(now: number) {
     if (!this.wanted || this.paused || !this.analyser) return;
+    if (Date.now() < this.coolUntil) return;
     void this.ctx?.resume();
     const buf = new Float32Array(this.analyser.fftSize);
     this.analyser.getFloatTimeDomainData(buf);
@@ -111,10 +120,12 @@ export class UtteranceEar {
     if (rms >= SPEECH_ON) {
       this.silenceMs = 0;
       if (!this.capturing) this.begin();
+      this.speechMs += dt;
     } else if (this.capturing) {
       this.silenceMs += dt;
-      if (this.silenceMs >= SILENCE_MS || now - this.startedAt >= MAX_MS) {
-        this.drop(true);
+      const elapsed = now - this.startedAt;
+      if (this.silenceMs >= SILENCE_MS || elapsed >= MAX_MS) {
+        void this.drop(this.speechMs >= MIN_SPEECH_MS);
       }
     }
   }
@@ -133,6 +144,7 @@ export class UtteranceEar {
     this.capturing = true;
     this.startedAt = Date.now();
     this.silenceMs = 0;
+    this.speechMs = 0;
     this.rec.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
     };
@@ -145,27 +157,34 @@ export class UtteranceEar {
     }
   }
 
-  private drop(emit: boolean) {
+  private drop(emit: boolean): Promise<void> {
     const rec = this.rec;
     this.rec = null;
     this.capturing = false;
     this.silenceMs = 0;
-    if (!rec) return;
+    const loudEnough = this.speechMs >= MIN_SPEECH_MS;
+    this.speechMs = 0;
+    if (!rec) return Promise.resolve();
+    if (emit && loudEnough) this.coolUntil = Date.now() + 600;
     const chunks = this.chunks;
     this.chunks = [];
-    const finish = () => {
-      if (!emit || !chunks.length) return;
-      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      if (blob.size > 600) this.onBlob?.(blob);
-    };
-    rec.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data);
-    };
-    rec.onstop = finish;
-    try {
-      rec.stop();
-    } catch {
-      finish();
-    }
+    return new Promise((resolve) => {
+      const finish = () => {
+        if (emit && loudEnough && chunks.length) {
+          const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+          if (blob.size > 800) this.onBlob?.(blob);
+        }
+        resolve();
+      };
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      rec.onstop = finish;
+      try {
+        rec.stop();
+      } catch {
+        finish();
+      }
+    });
   }
 }

@@ -20,7 +20,7 @@ export async function transcribeAudio(blob: Blob, hint?: "wake"): Promise<{
 }> {
   const form = new FormData();
   const ext = blob.type.includes("mp4")
-    ? "mp4"
+    ? "m4a"
     : blob.type.includes("mpeg")
       ? "mp3"
       : blob.type.includes("wav")

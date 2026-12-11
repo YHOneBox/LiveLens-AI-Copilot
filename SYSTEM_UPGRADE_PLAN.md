@@ -1,4 +1,4 @@
-# ur_AI_Brain × Jarvis — Upgrade Plan
+# LiveLens-AI-Copilot × Jarvis — Upgrade Plan
 
 **Status:** plan of record for how this product grows toward a *daily-life* Jarvis.  
 **Does not replace:** [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md) (trust language, playbook, claim states) or [`README.md`](./README.md) (as-built APIs).
@@ -47,7 +47,7 @@ This is **Ask + See**. Movie Jarvis is **Live Listen + overlay + memory + agency
 
 ---
 
-## 3. Gap map — Jarvis vs ur_AI_Brain
+## 3. Gap map — Jarvis vs LiveLens-AI-Copilot
 
 Legend: **Have** (good enough to ship) · **Thin** (exists, not Jarvis-grade) · **Missing**.
 

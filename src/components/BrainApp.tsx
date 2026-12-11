@@ -25,19 +25,19 @@ import {
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 type Facing = "user" | "environment";
 
-function looksLikeTalk(text: string) {
-  const trimmed = text.trim();
-  if (!trimmed) return false;
-  if (/^(um+|uh+|mm+|ah+|oh+|hmm+)$/i.test(trimmed)) return false;
-  const junk =
-    trimmed.includes("可為英文") ||
-    /return only the transcript/i.test(trimmed) ||
-    /transcribe this audio/i.test(trimmed) ||
-    /haven.t provided any audio/i.test(trimmed) ||
-    /quick brown fox/i.test(trimmed);
-  if (junk) return false;
-  const letters = trimmed.replace(/[^A-Za-z\u4e00-\u9fff]/g, "");
-  return letters.length >= 2;
+const MIC = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: false,
+};
+
+function isNoise(text: string) {
+  const t = text.replace(/[。．.！!？?\s]/g, "");
+  if (t.length < 2) return true;
+  if (/^[\d:]+$/.test(t)) return true;
+  if (/^(hello|hi|hey|the|you|thankyou|thanksforwatching)$/i.test(t)) return true;
+  if (/projectisgoingwell|quickbrownfox|weatherisnice|可為英文|haven.?tprovided/i.test(t)) return true;
+  return false;
 }
 
 function timeZoneHint() {
@@ -99,7 +99,6 @@ export function BrainApp() {
   const camOpenRef = useRef(false);
   const liveRef = useRef(false);
   const useBrowserWake = useRef(false);
-  const hotUntil = useRef(0);
   const hearing = useRef(false);
   situationRef.current = situation;
   langRef.current = lang;
@@ -177,7 +176,6 @@ export function BrainApp() {
     await voice.current.resume();
     setAudioSession("play-and-record");
     await requestAccess();
-    hotUntil.current = Date.now() + 25_000;
     setLive(true);
     setNeedsTap(false);
     setPhase("idle");
@@ -187,11 +185,7 @@ export function BrainApp() {
   async function requestAccess() {
     try {
       micStream.current = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: MIC,
       });
       setError(null);
     } catch {
@@ -243,11 +237,7 @@ export function BrainApp() {
     if (!micStream.current || micStream.current.getAudioTracks().every((t) => t.readyState === "ended")) {
       try {
         micStream.current = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
+          audio: MIC,
         });
       } catch {
         return;
@@ -385,10 +375,9 @@ export function BrainApp() {
     if (Date.now() < deafUntil.current) return;
     if (holding.current || busyRef.current) return;
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isNoise(trimmed)) return;
     setHeard(trimmed);
     const { woke, command } = parseWake(trimmed);
-    const hot = Date.now() < hotUntil.current;
     if (awaiting.current) {
       const follow = (woke ? command : trimmed).trim();
       if (!follow) {
@@ -397,10 +386,6 @@ export function BrainApp() {
       }
       clearAwait();
       await runHeard(follow);
-      return;
-    }
-    if (!woke && hot && looksLikeTalk(trimmed)) {
-      await runHeard(trimmed);
       return;
     }
     if (!woke) {
@@ -528,13 +513,22 @@ export function BrainApp() {
     voice.current.stop();
     stopTalkMotion();
     clearAwait();
+    await ear.current.release();
     pauseEars();
     setTypingOpen(false);
     setError(null);
     try {
       if (!micStream.current) await requestAccess();
       recorder.current = new ChunkRecorder();
-      await recorder.current.start(micStream.current ?? undefined);
+      try {
+        await recorder.current.start(micStream.current ?? undefined);
+      } catch {
+        micStream.current?.getTracks().forEach((track) => track.stop());
+        micStream.current = null;
+        await requestAccess();
+        recorder.current = new ChunkRecorder();
+        await recorder.current.start(micStream.current ?? undefined);
+      }
       setPhase("listening");
     } catch {
       holding.current = false;
@@ -563,7 +557,7 @@ export function BrainApp() {
       if (camOpen && videoRef.current && videoRef.current.videoWidth > 0) {
         frame = await grabFrame(videoRef.current).catch(() => null);
       }
-      const heardClip = await transcribeAudio(blob);
+      const heardClip = await transcribeAudio(blob, "wake");
       const transcript = heardClip.transcript.trim();
       if (!transcript) {
         setPhase("idle");
