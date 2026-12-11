@@ -16,7 +16,7 @@ It is a **situation copilot**, not a chatbot and not a lie detector. It never sc
 | First deep pack | Auto repair (22 playbook entries, US / TW / UK / AU price bands) |
 
 Companion product plan: [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md).  
-Jarvis gap analysis and upgrade waves: [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md).
+Lyra gap analysis and upgrade waves: [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md).
 
 ---
 
@@ -54,7 +54,7 @@ The shipped surface is a **browser playground** that already runs the full brain
 | LLM | OpenAI Chat Completions + Whisper; Google Gemini `generateContent` |
 | Secrets | `.env` (gitignored). Copy `.env.example`. |
 
-Playbook check and whisper compose **do not need a key**. Keys unlock STT, vision, Jarvis replies for non-playbook chat, and a canonical rewrite of slangy shop speech.
+Playbook check and whisper compose **do not need a key**. Keys unlock STT, vision, Lyra replies for non-playbook chat, and a canonical rewrite of slangy shop speech.
 
 ---
 
@@ -102,7 +102,7 @@ User-visible output is always:
 3. Optional **suggested ask** the user can say out loud
 4. **Confidence** `high` | `medium` | `low` — never a fake percent
 
-If a playbook hit exists, Jarvis does **not** override the shop verdict. If Jarvis / enrich times out, the local whisper still returns.
+If a playbook hit exists, Lyra does **not** override the shop verdict. If Lyra / enrich times out, the local whisper still returns.
 
 ---
 
@@ -216,7 +216,7 @@ This is a coarse same-mic heuristic, not forensic voice ID.
 
 | Env | Default | Role |
 | --- | --- | --- |
-| `LLM_TIMEOUT_MS` | 8000 | Chat / Jarvis / canonical line |
+| `LLM_TIMEOUT_MS` | 8000 | Chat / Lyra / canonical line |
 | `LLM_TIMEOUT_STT_MS` | 20000 | Transcription |
 | `LLM_TIMEOUT_VISION_MS` | 12000 | Photo |
 
@@ -367,7 +367,7 @@ Golden rules live in `src/brain/eval/pipeline.test.ts`:
 - Taiwan 元 quotes select TW bands and `language: zh`
 - English speech stays English even if the UI hint is `zh-TW`
 - `speaker: "other"` forces listen
-- Jarvis/enrich throw → local whisper still returns
+- Lyra/enrich throw → local whisper still returns
 
 LLM chain tests (`src/brain/llm/chain.test.ts`) cover timeout abort, error skip, empty-response skip, and Gemini-before-OpenAI ordering.
 
