@@ -333,7 +333,7 @@ export function BrainApp() {
 
   function greet() {
     const line = t(langRef.current, "greeting");
-    setHeard("Luma");
+    setHeard("Lyra");
     setWhisper({
       id: "greet",
       createdAt: new Date().toISOString(),
@@ -605,7 +605,7 @@ export function BrainApp() {
     phase === "listening"
       ? t(lang, "listeningHint")
       : phase === "idle" && live
-        ? t(lang, "sayLuma")
+        ? t(lang, "sayLyra")
         : "";
 
   return (

@@ -48,7 +48,7 @@ export function openaiProvider(
       form.append("model", sttModel());
       form.append(
         "prompt",
-        "Luma",
+        "Lyra",
       );
       const tryFormat = async (responseFormat: "verbose_json" | "json") => {
         const body = new FormData();

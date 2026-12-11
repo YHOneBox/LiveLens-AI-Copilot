@@ -21,8 +21,8 @@ const serif = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Luma",
-  description: "Luma — a private second voice. Say Luma to talk.",
+  title: "Lyra",
+  description: "Lyra — a private second voice. Say Lyra to talk.",
 };
 
 export const viewport: Viewport = {

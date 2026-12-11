@@ -28,14 +28,14 @@ const COPY = {
   },
   tapStart: { en: "Tap to start", zh: "點一下開始" },
   tapHint: {
-    en: "Then say Luma, and your request.",
-    zh: "然後說 Luma，接著講你要做的事。",
+    en: "Then say Lyra, and your request.",
+    zh: "然後說 Lyra，接著講你要做的事。",
   },
-  sayLuma: { en: "Say Luma", zh: "叫一聲 Luma" },
+  sayLyra: { en: "Say Lyra", zh: "叫一聲 Lyra" },
   listeningHint: { en: "I'm listening", zh: "我在聽" },
   type: { en: "Type", zh: "打字" },
   send: { en: "Send", zh: "送出" },
-  typePlaceholder: { en: "Type to Luma", zh: "打字給 Luma" },
+  typePlaceholder: { en: "Type to Lyra", zh: "打字給 Lyra" },
 } as const;
 
 export function t(lang: UiLang, key: keyof typeof COPY): string {

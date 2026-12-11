@@ -11,7 +11,7 @@ function hudWord(phase: ArcPhase) {
   if (phase === "listening") return "LISTENING";
   if (phase === "thinking") return "COMPUTING";
   if (phase === "speaking") return "SPEAKING";
-  return "LUMA";
+  return "LYRA";
 }
 
 export function ArcBody({

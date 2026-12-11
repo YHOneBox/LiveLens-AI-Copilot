@@ -1,39 +1,20 @@
 const NAMES = [
-  "lumaah",
-  "loomah",
-  "louma",
-  "looma",
-  "lumar",
-  "lumas",
-  "luma",
-  "luna",
-  "lima",
-  "loma",
-  "numa",
-  "ruma",
-  "aluma",
-  "露瑪",
-  "路瑪",
-  "盧瑪",
-  "魯瑪",
-  "路馬",
-  "露馬",
-  "魯馬",
-  "路嗎",
-  "露嗎",
-  "露玛",
-  "路玛",
-  "卢玛",
-  "鲁玛",
-  "鲁马",
-  "多麼",
-  "多么",
-  "那都嘛",
-  "那都嗎",
-  "那都吗",
-  "喇嘛",
-  "拉瑪",
-  "拉玛",
+  "lyra",
+  "lyrah",
+  "lyraa",
+  "lira",
+  "laira",
+  "leera",
+  "liera",
+  "lyre",
+  "lera",
+  "萊拉",
+  "莱拉",
+  "莉拉",
+  "麗拉",
+  "丽拉",
+  "里拉",
+  "利拉",
 ];
 
 const FILLER = new Set([
@@ -57,8 +38,7 @@ const FILLER = new Set([
   "那個",
 ]);
 
-const PHONE = /^l[ouewiy]{1,3}[mn]ah?$/i;
-const CJK_NAME = /^[露路盧魯卢][瑪馬嗎玛]$/;
+const CJK_NAME = /^(萊|莱|莉|麗|丽|里|利)拉$/;
 
 function strip(text: string): string {
   return text
@@ -92,8 +72,7 @@ function isName(tok: string): boolean {
   const t = tok.toLowerCase();
   if (NAMES.includes(t)) return true;
   if (CJK_NAME.test(tok)) return true;
-  if (PHONE.test(t)) return true;
-  return t[0] === "l" && t.length >= 3 && t.length <= 6 && distance(t, "luma") <= 1;
+  return t[0] === "l" && t.length >= 3 && t.length <= 6 && distance(t, "lyra") <= 1;
 }
 
 export function parseWake(text: string): { woke: boolean; command: string } {

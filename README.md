@@ -4,17 +4,19 @@ Private second voice for live situations you do not fully understand. It **trans
 
 It is a **situation copilot**, not a chatbot and not a lie detector. It never scores truth, lying, scams, or fraud.
 
+![Lyra listening: say Lyra, or hold to talk](./docs/lyra-hud.png)
+
 | | |
 | --- | --- |
 | Package | `livelens-ai-copilot` `0.1.0` |
 | Runtime | Next.js 15 (App Router, Turbopack), React 19, Node API routes |
 | Brain | Deterministic pipeline in `src/brain/` plus optional LLM chain |
-| UI | Iron Man–style HUD: orange arc-reactor body + separate hold-to-talk control |
+| UI | HUD: cyan arc-reactor body, say Lyra, camera, type, and hold-to-talk |
 | Languages | English and Traditional Chinese (`zh-Hant`). Replies never use Simplified Chinese. |
 | First deep pack | Auto repair (22 playbook entries, US / TW / UK / AU price bands) |
 
 Companion product plan: [`PRODUCT_PLAN.md`](./PRODUCT_PLAN.md).  
-Jarvis gap analysis and upgrade waves: [`JARVIS_UPGRADE_PLAN.md`](./JARVIS_UPGRADE_PLAN.md).
+Jarvis gap analysis and upgrade waves: [`SYSTEM_UPGRADE_PLAN.md`](./SYSTEM_UPGRADE_PLAN.md).
 
 ---
 
